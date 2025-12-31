@@ -1,0 +1,25 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "ec2:*",
+                "iam:*",
+                "ecr:*",
+                "ecs:*",
+                "elasticloadbalancing:*",
+                "rds:*",
+                "cloudwatch:*",
+                "logs:*",
+                "s3:*",
+                "cloudfront:*",
+                "dynamodb:*",
+                "ssm:*",
+                "secretsmanager:*",
+                "application-autoscaling:*"
+            ],
+            "Resource": "*"
+        }
+    ]
+}

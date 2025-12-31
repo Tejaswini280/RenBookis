@@ -1,0 +1,90 @@
+UI Field,UI Component,UI Type,UI Validation,Database Table,Database Column,DB Type,DB Nullable,DB Default,DB Constraints,Migration Present,Seed Coverage,Parity Status,Mismatch Reason,Action Required
+Employee Name,Input,text,Required (1-100 chars),Employee,name,String,false,,Max 255 chars,✅ Present,✅ Covered,MATCH,,
+Employee Email,Input,email,Required valid email,Employee,email,String,false,,Valid email format + unique within company,✅ Present,✅ Covered,MATCH,,
+Employee Phone,Input,tel,Optional,Employee,phone,String,true,,Valid phone format,✅ Present,❌ Not seeded,MATCH,,
+Employee Position,Select,dropdown,Required,Employee,position,String,false,,Max 100 chars,✅ Present,✅ Covered,MATCH,,
+Employee Department,Select,dropdown,Required,Employee,department,String,false,,Max 100 chars,✅ Present,✅ Covered,MATCH,,
+Employee Role,Select,dropdown,Required,Employee,roleId,String,true,,Valid RBAC role,✅ Present,✅ Covered,MATCH,References RBACRole table
+Annual Salary,Input,number,Required positive,Employee,salary,Decimal(12,2),false,,> 0 and <= 1,000,000,✅ Present,✅ Covered,MATCH,,
+Hire Date,Input,date,Required not future,Employee,hireDate,DateTime,false,,Not in future,✅ Present,✅ Covered,MATCH,,
+Employee Status,Badge/Display,enum,Auto-managed,Employee,status,String,false,Active,Valid status enum,✅ Present,✅ Covered,MATCH,,
+Avatar Upload,FileInput,image,Optional,Employee,avatar,String,true,,Valid image URL,✅ Present,❌ Not seeded,MATCH,File storage handled separately
+Manager ID,Hidden,uuid,Optional,Employee,managerId,String,true,,Valid Employee ID,✅ Present,❌ Not seeded,MATCH,Self-referencing foreign key
+Department ID,Hidden,uuid,Optional,Employee,departmentId,String,true,,Valid Department ID,✅ Present,❌ Not seeded,MATCH,Foreign key to Department
+Team ID,Hidden,uuid,Optional,Employee,teamId,String,true,,Valid Team ID,✅ Present,❌ Not seeded,MATCH,Foreign key to Team
+Emergency Contact Name,Input,text,Optional,Employee,emergencyContactName,String,true,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Emergency Contact Phone,Input,tel,Optional,Employee,emergencyContactPhone,String,true,,Valid phone format,✅ Present,❌ Not seeded,MATCH,,
+Emergency Contact Email,Input,email,Optional valid email,Employee,emergencyContactEmail,String,true,,Valid email format,✅ Present,❌ Not seeded,MATCH,,
+Emergency Contact Relationship,Select,dropdown,Optional,Employee,emergencyContactRelationship,String,true,,Valid relationship type,✅ Present,❌ Not seeded,MATCH,,
+Emergency Contact Address,Textarea,text,Optional,Employee,emergencyContactAddress,String,true,,Max 500 chars,✅ Present,❌ Not seeded,MATCH,,
+Health Insurance,Checkbox,boolean,Optional,Employee,healthInsurance,Boolean,true,false,,✅ Present,❌ Not seeded,MATCH,,
+Retirement 401k,Checkbox,boolean,Optional,Employee,retirement401k,Boolean,true,false,,✅ Present,❌ Not seeded,MATCH,,
+Paid Time Off,Input,number,Optional non-negative,Employee,paidTimeOff,Int,true,0,>= 0,✅ Present,❌ Not seeded,MATCH,,
+Date of Birth,Input,date,Optional reasonable age,Employee,dateOfBirth,DateTime,true,,Age 18-80,✅ Present,❌ Not seeded,MATCH,,
+Nationality,Input,text,Optional,Employee,nationality,String,true,,Max 100 chars,✅ Present,❌ Not seeded,MATCH,,
+Marital Status,Select,dropdown,Optional,Employee,maritalStatus,String,true,,Valid status options,✅ Present,❌ Not seeded,MATCH,,
+City,Input,text,Optional,Employee,city,String,true,,Max 100 chars,✅ Present,❌ Not seeded,MATCH,,
+State,Input,text,Optional,Employee,state,String,true,,Max 50 chars,✅ Present,❌ Not seeded,MATCH,,
+ZIP Code,Input,text,Optional,Employee,zipCode,String,true,,Valid ZIP format,✅ Present,❌ Not seeded,MATCH,,
+Country,Input,text,Optional,Employee,country,String,true,,Max 100 chars,✅ Present,❌ Not seeded,MATCH,,
+Employee Address,Textarea,text,Optional,Employee,address,String,true,,Max 500 chars,✅ Present,❌ Not seeded,MATCH,,
+Performance Reviews,Hidden,json,Auto-managed,Employee,performanceReviews,Json,true,,JSON format,✅ Present,❌ Not seeded,MATCH,JSON storage for reviews
+Created At,Display,timestamp,Auto-generated,Employee,createdAt,DateTime,false,now,,✅ Present,❌ Auto,MATCH,Auto-generated timestamp
+Leave Request Type,Select,dropdown,Required,LeaveRequest,type,String,false,,Valid leave type,✅ Present,✅ Covered,MATCH,,
+Leave Start Date,Input,date,Required,LeaveRequest,startDate,DateTime,false,,Valid date,✅ Present,❌ Not seeded,MATCH,,
+Leave End Date,Input,date,Required after start,LeaveRequest,endDate,DateTime,false,,Valid date >= start,✅ Present,❌ Not seeded,MATCH,,
+Leave Days,Display,number,Auto-calculated,LeaveRequest,days,Int,false,,> 0,✅ Present,❌ Calculated,MATCH,Auto-calculated from dates
+Leave Reason,Textarea,text,Required,LeaveRequest,reason,String,false,,Max 1000 chars,✅ Present,❌ Not seeded,MATCH,,
+Leave Status,Badge/Display,enum,Auto-managed,LeaveRequest,status,String,true,Pending,Valid status enum,✅ Present,❌ Not seeded,MATCH,Workflow status
+Leave Employee ID,Hidden,uuid,Auto-populated,LeaveRequest,employeeId,String,false,,Valid Employee ID,✅ Present,✅ Covered,MATCH,Foreign key to Employee
+Leave Employee Name,Hidden,text,Auto-populated,LeaveRequest,employeeName,String,false,,Max 255 chars,✅ Present,✅ Covered,MATCH,Cached for performance
+Leave Approved By,Hidden,uuid,Auto-managed,LeaveRequest,approvedBy,String,true,,Valid User ID,✅ Present,❌ Not seeded,MATCH,Set on approval
+Leave Company ID,Hidden,uuid,Auto-populated,LeaveRequest,companyId,String,false,,Valid Company ID,✅ Present,✅ Covered,MATCH,Company-scoped data
+Leave Created At,Display,timestamp,Auto-generated,LeaveRequest,createdAt,DateTime,false,now,,✅ Present,❌ Auto,MATCH,Auto-generated timestamp
+Leave Updated At,Display,timestamp,Auto-generated,LeaveRequest,updatedAt,DateTime,false,,Auto-updated,✅ Present,❌ Auto,MATCH,Auto-generated timestamp
+Payroll Employee ID,Hidden,uuid,Auto-populated,Payroll,employeeId,String,false,,Valid Employee ID,✅ Present,✅ Covered,MATCH,Foreign key to Employee
+Payroll Employee Name,Hidden,text,Auto-populated,Payroll,employeeName,String,false,,Max 255 chars,✅ Present,✅ Covered,MATCH,Cached for performance
+Payroll Period,Display,text,Auto-generated,Payroll,period,String,false,,YYYY-MM format,✅ Present,❌ Calculated,MATCH,Auto-generated period
+Payroll Gross Pay,Display,decimal,Auto-calculated,Payroll,grossPay,Decimal(12,2),false,,>= 0,✅ Present,❌ Calculated,MATCH,Complex calculation
+Payroll Taxes,Display,decimal,Auto-calculated,Payroll,taxes,Decimal(12,2),false,,>= 0,✅ Present,❌ Calculated,MATCH,Tax calculation
+Payroll Insurance,Display,decimal,Auto-calculated,Payroll,insurance,Decimal(12,2),false,,>= 0,✅ Present,❌ Calculated,MATCH,Benefits deduction
+Payroll Retirement,Display,decimal,Auto-calculated,Payroll,retirement,Decimal(12,2),false,,>= 0,✅ Present,❌ Calculated,MATCH,Retirement contribution
+Payroll Other Deductions,Display,decimal,Auto-calculated,Payroll,other,Decimal(12,2),false,,>= 0,✅ Present,❌ Calculated,MATCH,Additional deductions
+Payroll Net Pay,Display,decimal,Auto-calculated,Payroll,netPay,Decimal(12,2),false,,>= 0,✅ Present,❌ Calculated,MATCH,Gross - deductions
+Payroll Status,Badge/Display,enum,Auto-managed,Payroll,status,String,true,Pending,Valid status enum,✅ Present,❌ Not seeded,MATCH,Processing status
+Payroll Pay Date,Display,timestamp,Auto-generated,Payroll,payDate,DateTime,false,,Future date,✅ Present,❌ Calculated,MATCH,Payroll schedule
+Payroll Company ID,Hidden,uuid,Auto-populated,Payroll,companyId,String,false,,Valid Company ID,✅ Present,✅ Covered,MATCH,Company-scoped data
+Payroll Created At,Display,timestamp,Auto-generated,Payroll,createdAt,DateTime,false,now,,✅ Present,❌ Auto,MATCH,Auto-generated timestamp
+Education Institution,Input,text,Required,EmployeeEducation,institution,String,false,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Education Degree,Input,text,Required,EmployeeEducation,degree,String,false,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Education Field,Input,text,Required,EmployeeEducation,field,String,false,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Education Start Date,Input,date,Required,EmployeeEducation,startDate,DateTime,false,,Valid date,✅ Present,❌ Not seeded,MATCH,,
+Education End Date,Input,date,Optional,EmployeeEducation,endDate,DateTime,true,,Valid date >= start,✅ Present,❌ Not seeded,MATCH,,
+Education GPA,Input,text,Optional,EmployeeEducation,gpa,String,true,,Valid GPA format,✅ Present,❌ Not seeded,MATCH,,
+Education Honors,Input,text,Optional,EmployeeEducation,honors,String,true,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Education Description,Textarea,text,Optional,EmployeeEducation,description,String,true,,Max 1000 chars,✅ Present,❌ Not seeded,MATCH,,
+Professional Company,Input,text,Required,EmployeeProfessional,company,String,false,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Professional Position,Input,text,Required,EmployeeProfessional,position,String,false,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Professional Start Date,Input,date,Required,EmployeeProfessional,startDate,DateTime,false,,Valid date,✅ Present,❌ Not seeded,MATCH,,
+Professional End Date,Input,date,Optional,EmployeeProfessional,endDate,DateTime,true,,Valid date >= start,✅ Present,❌ Not seeded,MATCH,,
+Professional Description,Textarea,text,Required,EmployeeProfessional,description,String,false,,Max 1000 chars,✅ Present,❌ Not seeded,MATCH,,
+Professional Achievements,Input,array,Required 1+,EmployeeProfessional,achievements,String[],false,,Array of strings,✅ Present,❌ Not seeded,MATCH,PostgreSQL array
+Professional Skills,Input,array,Required 1+,EmployeeProfessional,skills,String[],false,,Array of strings,✅ Present,❌ Not seeded,MATCH,PostgreSQL array
+Hobby Name,Input,text,Required,EmployeeHobby,name,String,false,,Max 255 chars,✅ Present,❌ Not seeded,MATCH,,
+Hobby Category,Select,dropdown,Required,EmployeeHobby,category,String,false,,Valid category,✅ Present,❌ Not seeded,MATCH,,
+Hobby Description,Textarea,text,Optional,EmployeeHobby,description,String,true,,Max 1000 chars,✅ Present,❌ Not seeded,MATCH,,
+Hobby Skill Level,Select,dropdown,Required,EmployeeHobby,skillLevel,String,false,,Beginner/Intermediate/Advanced/Expert,✅ Present,❌ Not seeded,MATCH,,
+Resume File,FileInput,file,Optional,EmployeeResume,fileUrl,String,false,,Valid file URL,✅ Present,❌ Not seeded,MATCH,File storage handled separately
+Resume File Name,Hidden,text,Auto-generated,EmployeeResume,fileName,String,true,,Original filename,✅ Present,❌ Not seeded,MATCH,,
+Resume File Size,Hidden,number,Auto-generated,EmployeeResume,fileSize,Int,true,,File size in bytes,✅ Present,❌ Not seeded,MATCH,,
+Resume Content Type,Hidden,text,Auto-generated,EmployeeResume,contentType,String,true,,MIME type,✅ Present,❌ Not seeded,MATCH,,
+Benefits Type,Display,text,Auto-managed,EmployeeBenefit,benefitType,String,false,,Health/Retirement/PTO/etc,✅ Present,❌ Not seeded,MATCH,,
+Benefits Provider,Display,text,Optional,EmployeeBenefit,provider,String,true,,Insurance provider name,✅ Present,❌ Not seeded,MATCH,,
+Benefits Coverage Amount,Display,decimal,Optional,EmployeeBenefit,coverageAmount,Decimal(12,2),true,,Coverage limit,✅ Present,❌ Not seeded,MATCH,,
+Benefits Employee Cost,Display,decimal,Optional,EmployeeBenefit,employeeCost,Decimal(12,2),true,,Employee contribution,✅ Present,❌ Not seeded,MATCH,,
+Benefits Employer Cost,Display,decimal,Optional,EmployeeBenefit,employerCost,Decimal(12,2),true,,Employer contribution,✅ Present,❌ Not seeded,MATCH,,
+Benefits Enrollment Date,Display,timestamp,Optional,EmployeeBenefit,enrollmentDate,DateTime,true,,When enrolled,✅ Present,❌ Not seeded,MATCH,,
+Benefits Effective Date,Display,timestamp,Optional,EmployeeBenefit,effectiveDate,DateTime,true,,When effective,✅ Present,❌ Not seeded,MATCH,,
+Benefits End Date,Display,timestamp,Optional,EmployeeBenefit,endDate,DateTime,true,,When terminated,✅ Present,❌ Not seeded,MATCH,,
+Benefits Status,Display,text,Auto-managed,EmployeeBenefit,status,String,true,Active,Active/Inactive/etc,✅ Present,❌ Not seeded,MATCH,,
+Benefits Details,Hidden,json,Optional,EmployeeBenefit,details,Json,true,,Additional benefit data,✅ Present,❌ Not seeded,MATCH,JSON storage for custom fields

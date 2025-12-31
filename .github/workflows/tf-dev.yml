@@ -1,0 +1,85 @@
+name: terraform-dev
+
+on:
+  push:
+    branches: [ "dev" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC role)
+        id: aws_creds_role
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Configure AWS credentials (access keys)
+        id: aws_creds_keys
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Check AWS credentials
+        id: check_creds
+        run: |
+          if aws sts get-caller-identity >/dev/null 2>&1; then
+            echo "aws_configured=true" >> $GITHUB_OUTPUT
+          else
+            echo "aws_configured=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Terraform
+        if: steps.check_creds.outputs.aws_configured == 'true'
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+
+      - name: Terraform Init
+        if: steps.check_creds.outputs.aws_configured == 'true'
+        run: terraform init -backend-config=backend.conf
+
+      - name: Terraform Format
+        if: steps.check_creds.outputs.aws_configured == 'true'
+        run: terraform fmt -check
+
+      - name: Terraform Validate
+        if: steps.check_creds.outputs.aws_configured == 'true'
+        run: terraform validate
+
+      - name: Terraform Plan
+        if: steps.check_creds.outputs.aws_configured == 'true'
+        id: plan
+        run: terraform plan -input=false -out=tfplan -var "github_org=${{ vars.GH_ORG }}" -var "github_repo=${{ vars.GH_REPO }}" -var "server_image=${{ vars.SERVER_IMAGE_DEV }}" -var "receipts_bucket=${{ vars.RECEIPTS_BUCKET_DEV }}"
+
+      - name: Upload plan
+        if: steps.check_creds.outputs.aws_configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: infra/envs/dev/tfplan
+
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/dev' && steps.check_creds.outputs.aws_configured == 'true'
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Skip Terraform (no AWS credentials)
+        if: steps.check_creds.outputs.aws_configured == 'false'
+        run: |
+          echo "⚠️  Skipping Terraform operations - AWS credentials not configured"
+          echo "Please set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY secrets in repository settings"

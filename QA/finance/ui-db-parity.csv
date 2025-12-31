@@ -1,0 +1,92 @@
+UI Element,UI Field,DB Table,DB Column,Data Type,Transformation,Validation,Required,Notes
+Page Title,Title,Static,"Finance Hub",string,None,None,true,Static page title
+Page Description,Description,Static,"Unified financial operations and business intelligence",string,None,None,true,Static subtitle
+Header Badges,Expenses Count,Calculated,expenses.length,integer,toLocaleString(),min: 0,true,Aggregated from useExpenses hook
+Header Badges,Pending Invoices,invoices,status,enum,countWhere('Draft'),None,true,Filtered invoice count from useBilling
+Header Badges,Total Revenue,invoices,total + status,decimal,sumWhere('Paid'),isValidAmount(),true,Sum of paid invoice totals
+Header Badges,Active Vendors,Static,0,integer,None,None,false,Placeholder for future vendor data
+Quick Actions,Add Expense Action,Static,"/app/expenses",string,None,None,true,Navigation to expenses module
+Quick Actions,Create Invoice Action,Static,"/app/billing",string,None,None,true,Navigation to billing module
+Quick Actions,View Reports Action,Static,"/app/reports",string,None,None,true,Navigation to reports module
+Overview Cards,Monthly Expenses,Calculated,expenses.length,integer,toLocaleString(),min: 0,true,Total expenses count
+Overview Cards,Pending Invoices,invoices,status,enum,countWhere('Draft'),None,true,Draft invoice count
+Overview Cards,Revenue This Month,invoices,total + status,decimal,sumWhere('Paid'),isValidAmount(),true,Paid invoice total sum
+Overview Cards,Active Vendors,Static,0,integer,None,None,false,Future vendor integration placeholder
+Module Cards,Expenses Name,Static,"Expenses",string,None,None,true,Static module name
+Module Cards,Expenses Description,Static,"Track and manage business expenses",string,None,None,true,Static description
+Module Cards,Expenses Icon,Static,"Receipt",string,None,None,true,Lucide icon name
+Module Cards,Expenses Stats,Calculated,expenses.length,integer,toLocaleString() + " total",None,true,Dynamic expense count
+Module Cards,Expenses Status,Static,"Active",string,None,None,true,Module availability status
+Module Cards,Expenses Color,Static,"text-blue-600",string,None,None,true,Theme color class
+Module Cards,Expenses Navigation,Static,"/app/expenses",string,None,None,true,React Router path
+Module Cards,Billing Name,Static,"Billing",string,None,None,true,Static module name
+Module Cards,Billing Description,Static,"Invoices, clients, and payments",string,None,None,true,Static description
+Module Cards,Billing Icon,Static,"CreditCard",string,None,None,true,Lucide icon name
+Module Cards,Billing Stats,Calculated,invoices.length,integer,toString() + " invoices",None,true,Dynamic invoice count
+Module Cards,Billing Status,Static,"Active",string,None,None,true,Module availability status
+Module Cards,Billing Color,Static,"text-green-600",string,None,None,true,Theme color class
+Module Cards,Billing Navigation,Static,"/app/billing",string,None,None,true,React Router path
+Module Cards,Vendors Name,Static,"Vendors",string,None,None,true,Static module name
+Module Cards,Vendors Description,Static,"Supplier management and bills",string,None,None,true,Static description
+Module Cards,Vendors Icon,Static,"Building2",string,None,None,true,Lucide icon name
+Module Cards,Vendors Stats,Static,"Manage suppliers",string,None,None,true,Static descriptive text
+Module Cards,Vendors Status,Static,"Active",string,None,None,true,Module availability status
+Module Cards,Vendors Color,Static,"text-orange-600",string,None,None,true,Theme color class
+Module Cards,Vendors Navigation,Static,"/app/vendors",string,None,None,true,React Router path
+Module Cards,Bank Reconciliation Name,Static,"Bank Reconciliation",string,None,None,true,Static module name
+Module Cards,Bank Reconciliation Description,Static,"Connect accounts and reconcile transactions",string,None,None,true,Static description
+Module Cards,Bank Reconciliation Icon,Static,"Wallet",string,None,None,true,Lucide icon name
+Module Cards,Bank Reconciliation Stats,Static,"Bank feeds",string,None,None,true,Static descriptive text
+Module Cards,Bank Reconciliation Status,Static,"Beta",string,None,None,true,Module development status
+Module Cards,Bank Reconciliation Color,Static,"text-indigo-600",string,None,None,true,Theme color class
+Module Cards,Bank Reconciliation Navigation,Static,"/app/bank",string,None,None,true,React Router path
+Module Cards,Financial Reports Name,Static,"Financial Reports",string,None,None,true,Static module name
+Module Cards,Financial Reports Description,Static,"Comprehensive financial reporting",string,None,None,true,Static description
+Module Cards,Financial Reports Icon,Static,"BarChart3",string,None,None,true,Lucide icon name
+Module Cards,Financial Reports Stats,Static,"Multiple formats",string,None,None,true,Static descriptive text
+Module Cards,Financial Reports Status,Static,"Active",string,None,None,true,Module availability status
+Module Cards,Financial Reports Color,Static,"text-purple-600",string,None,None,true,Theme color class
+Module Cards,Financial Reports Navigation,Static,"/app/reports",string,None,None,true,React Router path
+Recent Activity,Activity Title,Static,"Recent Financial Activity",string,None,None,true,Section header
+Recent Activity,Expense Description,expenses,description,text,defaultDisplay('Unknown expense'),length <= 255,true,Expense description with fallback
+Recent Activity,Expense Merchant,expenses,merchant,varchar(255),defaultDisplay('Unknown vendor'),None,false,Vendor name with fallback
+Recent Activity,Expense Category,expenses,category,varchar(100),None,length <= 100,true,Expense category
+Recent Activity,Expense Amount,expenses,amount,decimal,toLocaleString(),isValidAmount(),true,Currency formatted amount
+Recent Activity,Expense Date,expenses,date,date,toLocaleDateString(),isValidDate(),true,Formatted transaction date
+Recent Activity,Empty State,Calculated,expenses.length === 0,boolean,None,None,false,Conditional empty display
+Recent Activity,Empty Icon,Static,"Receipt",string,None,None,false,Lucide icon for empty state
+Recent Activity,Empty Message,Static,"No recent expenses",string,None,None,false,Empty state message
+Navigation,Quick Action Routes,Static,"/app/expenses,/app/billing,/app/reports",string,None,None,true,React Router navigation targets
+Navigation,Module Routes,Static,"/app/expenses,/app/billing,/app/vendors,/app/bank,/app/reports",string,None,None,true,Module navigation targets
+Theming,Light Theme Classes,Static,"bg-white text-gray-900",string,None,None,true,CSS class combinations
+Theming,Dark Theme Classes,Static,"dark:bg-slate-900 dark:text-gray-100",string,None,None,true,CSS class combinations
+Theming,Icon Colors,Static,"text-blue-600,text-green-600,text-orange-600,text-indigo-600,text-purple-600",string,None,None,true,Module-specific color schemes
+Responsive,Breakpoint Classes,Static,"grid-cols-1 md:grid-cols-3 lg:grid-cols-4",string,None,None,true,CSS grid responsive classes
+Formatting,Currency Display,expenses + invoices,amount + total,decimal,toLocaleString(),isValidAmount(),true,Intl.NumberFormat for currency
+Formatting,Date Display,expenses,date,date,toLocaleDateString(),isValidDate(),true,Locale-specific date formatting
+Formatting,Count Display,Calculated,various,integer,toLocaleString(),min: 0,true,Number formatting with commas
+Validation,Data Presence,expenses + invoices,length > 0,boolean,None,None,false,Empty state triggers
+Validation,Amount Validity,expenses + invoices,amount + total,decimal,> 0,isValidAmount(),true,Positive financial amounts
+Validation,Date Validity,expenses,date,date,isValidDate(),true,Proper date objects
+Performance,Data Limit,expenses,slice(0,5),array,None,None,false,Recent activity limit
+Performance,Hook Caching,useExpenses + useBilling,cached,data,None,None,true,Automatic hook caching
+Security,Company Scoping,expenses + invoices,company_id,varchar(255),autoFilter,isValidUUID(),true,Automatic tenant isolation
+Security,Permission Checks,useExpenses + useBilling,permissions,object,validateAccess,None,true,Hook-level access control
+Audit,Data Access,expenses + invoices,accessed,timestamp,logAccess,None,true,Automatic access logging
+Audit,Navigation Tracking,Static,routes,string,logNavigation,None,true,Route change logging
+Compliance,GDPR Compliance,expenses + invoices,personal,data,privacyFilter,None,true,Data minimization principles
+Compliance,Financial Data,expenses + invoices,amount + total,decimal,secureDisplay,None,true,Financial data protection
+Future Features,Real-time Updates,expenses + invoices,live,data,websocket,None,false,Planned WebSocket integration
+Future Features,Custom Dashboard,Static,layout,json,userConfig,None,false,Planned personalization
+Future Features,Advanced Analytics,expenses + invoices,calculated,metrics,mlAnalysis,None,false,Planned ML insights
+Future Features,Export Dashboard,Static,data,json,exportJSON,None,false,Planned data export
+Future Features,Mobile Optimization,Static,responsive,css,mobileFirst,None,true,Current responsive design
+Future Features,Keyboard Shortcuts,Static,shortcuts,array,ctrlKeys,None,false,Planned Ctrl+E, Ctrl+I, Ctrl+R
+Future Features,Voice Commands,Static,voice,object,speechAPI,None,false,Planned voice navigation
+Future Features,Offline Mode,Static,cache,data,serviceWorker,None,false,Planned PWA features
+Future Features,Multi-language,Static,i18n,object,translations,None,false,Planned internationalization
+Future Features,Accessibility,Static,a11y,object,wcag,None,true,Current accessibility features
+Future Features,Performance Monitoring,Static,metrics,object,performanceAPI,None,false,Planned performance tracking
+Future Features,Error Boundaries,Static,error,object,errorBoundary,None,false,No current error boundaries
+Future Features,Loading Skeletons,Static,skeleton,object,skeletonUI,None,false,No current skeleton loading
+Future Features,Progressive Loading,Static,progressive,data,virtualScroll,None,false,No virtualization implemented

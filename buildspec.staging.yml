@@ -1,0 +1,176 @@
+# AWS CodeBuild Build Specification for RenBooks Staging
+# Includes testing, linting, and security scans
+
+version: 0.2
+
+env:
+  variables:
+    NODE_ENV: "staging"
+    CI: "true"
+  secrets-manager:
+    DOCKERHUB_USERNAME: "renbooks/staging/app:DOCKERHUB_USERNAME"
+    DOCKERHUB_PASSWORD: "renbooks/staging/app:DOCKERHUB_PASSWORD"
+    AWS_ACCESS_KEY_ID: "renbooks/staging/app:AWS_ACCESS_KEY_ID"
+    AWS_SECRET_ACCESS_KEY: "renbooks/staging/app:AWS_SECRET_ACCESS_KEY"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+      docker: 24
+    commands:
+      # Install system dependencies for security scanning
+      - apt-get update -y
+      - apt-get install -y jq curl wget
+
+      # Install dependencies
+      - echo "Installing dependencies..."
+      - npm ci --production=false
+
+      # Configure AWS CLI
+      - aws configure set aws_access_key_id $AWS_ACCESS_KEY_ID
+      - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
+      - aws configure set region $AWS_REGION
+
+  pre_build:
+    commands:
+      # Quality Gates - Linting
+      - echo "Running ESLint..."
+      - npm run lint > eslint-report.json || true
+
+      # Login to ECR
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+
+      # Generate build metadata
+      - echo "Generating build metadata..."
+      - export BUILD_DATE=$(date +%Y%m%d_%H%M%S)
+      - export GIT_COMMIT=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-8)
+      - export IMAGE_TAG=${GIT_COMMIT:-latest}
+
+  build:
+    commands:
+      # Run Tests
+      - echo "Running test suite..."
+      - npm test -- --run --reporter=junit --outputFile=test-results.xml --coverage --coverageReporters=cobertura,text
+      - mkdir -p reports && cp test-results.xml reports/
+      - cp coverage/cobertura-coverage.xml reports/ || true
+
+      # Security Scan - Dependencies
+      - echo "Running dependency security scan..."
+      - npm audit --audit-level=moderate --json > security-audit.json || true
+
+      # Build frontend
+      - echo "Building frontend..."
+      - npm run build
+
+      # Build server
+      - echo "Building server..."
+      - npm run build
+
+      # Build Docker images
+      - echo "Building Docker images..."
+
+      # Server image
+      - docker build -f server/Dockerfile.staging -t $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG server/
+      - docker tag $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:staging
+
+      # Web image
+      - docker build -f Dockerfile.staging -t $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG ./
+      - docker tag $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:staging
+
+  post_build:
+    commands:
+      # Quality Gates - Coverage Check
+      - echo "Checking test coverage..."
+      - |
+        COVERAGE=$(jq '.total.lines.pct' coverage/coverage-summary.json 2>/dev/null || echo "0")
+        if (( $(echo "$COVERAGE < 80" | bc -l) )); then
+          echo "❌ Test coverage is $COVERAGE%, minimum required is 80%"
+          exit 1
+        else
+          echo "✅ Test coverage is $COVERAGE%"
+        fi
+
+      # Security Gates
+      - echo "Checking security audit..."
+      - |
+        HIGH_VULNERABILITIES=$(jq '.metadata.vulnerabilities.high // 0' security-audit.json 2>/dev/null || echo "0")
+        if [ "$HIGH_VULNERABILITIES" -gt 0 ]; then
+          echo "❌ Found $HIGH_VULNERABILITIES high-severity vulnerabilities"
+          exit 1
+        else
+          echo "✅ No high-severity vulnerabilities found"
+        fi
+
+      # Push images to ECR
+      - echo "Pushing images to ECR..."
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:staging
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:staging
+
+      # Create imagedefinitions.json for ECS deployment
+      - echo "Creating imagedefinitions.json..."
+      - |
+        cat > imagedefinitions.json << EOF
+        [
+          {
+            "name": "renbooks-server",
+            "imageUri": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG"
+          },
+          {
+            "name": "renbooks-web",
+            "imageUri": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG"
+          }
+        ]
+        EOF
+
+      # Create build artifact
+      - echo "Creating build artifact..."
+      - mkdir -p artifacts
+      - cp imagedefinitions.json artifacts/
+      - cp -r dist artifacts/web-dist
+      - cp reports/* artifacts/ 2>/dev/null || true
+
+artifacts:
+  files:
+    - imagedefinitions.json
+    - artifacts/web-dist/**/*
+    - reports/**/*
+  discard-paths: no
+
+cache:
+  paths:
+    - node_modules/**/*
+    - ~/.npm/**/*
+    - ~/.cache/**/*
+
+reports:
+  # Code quality reports
+  eslint-report:
+    files:
+      - eslint-report.json
+    base-directory: reports
+    file-format: JUNITXML
+
+  # Test reports
+  test-report:
+    files:
+      - test-results.xml
+    base-directory: reports
+    file-format: JUNITXML
+
+  # Coverage reports
+  coverage-report:
+    files:
+      - coverage/cobertura-coverage.xml
+    base-directory: reports
+    file-format: COBERTURAXML
+
+  # Security reports
+  security-report:
+    files:
+      - security-audit.json
+    base-directory: reports
+    file-format: JUNITXML

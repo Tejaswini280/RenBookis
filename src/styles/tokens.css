@@ -1,0 +1,737 @@
+/**
+ * RenBooks Design Tokens
+ * CSS Custom Properties for consistent theming
+ *
+ * This file defines all design tokens used across the application.
+ * Use these tokens instead of hard-coded values for colors, spacing, typography, etc.
+ */
+
+:root {
+  /* ===== COLOR TOKENS ===== */
+  
+  /* Primary Colors */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+
+  /* Neutral Colors */
+  --color-neutral-50: #f9fafb;
+  --color-neutral-100: #f3f4f6;
+  --color-neutral-200: #e5e7eb;
+  --color-neutral-300: #d1d5db;
+  --color-neutral-400: #9ca3af;
+  --color-neutral-500: #6b7280;
+  --color-neutral-600: #4b5563;
+  --color-neutral-700: #374151;
+  --color-neutral-800: #1f2937;
+  --color-neutral-900: #111827;
+  --color-neutral-950: #030712;
+
+  /* Success Colors */
+  --color-success-50: #f0fdf4;
+  --color-success-100: #dcfce7;
+  --color-success-200: #bbf7d0;
+  --color-success-300: #86efac;
+  --color-success-400: #4ade80;
+  --color-success-500: #22c55e;
+  --color-success-600: #16a34a;
+  --color-success-700: #15803d;
+  --color-success-800: #166534;
+  --color-success-900: #14532d;
+  --color-success-950: #052e16;
+
+  /* Warning Colors */
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-200: #fde68a;
+  --color-warning-300: #fcd34d;
+  --color-warning-400: #fbbf24;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+  --color-warning-800: #92400e;
+  --color-warning-900: #78350f;
+  --color-warning-950: #451a03;
+
+  /* Error Colors */
+  --color-error-50: #fef2f2;
+  --color-error-100: #fee2e2;
+  --color-error-200: #fecaca;
+  --color-error-300: #fca5a5;
+  --color-error-400: #f87171;
+  --color-error-500: #ef4444;
+  --color-error-600: #dc2626;
+  --color-error-700: #b91c1c;
+  --color-error-800: #991b1b;
+  --color-error-900: #7f1d1d;
+  --color-error-950: #450a0a;
+
+  /* Chart Colors - Semantic */
+  --color-chart-primary: var(--color-primary-500);
+  --color-chart-secondary: var(--color-primary-400);
+  --color-chart-success: var(--color-success-500);
+  --color-chart-warning: var(--color-warning-500);
+  --color-chart-error: var(--color-error-500);
+  --color-chart-neutral: var(--color-neutral-400);
+
+  /* Chart Color Palette */
+  --color-chart-palette-1: var(--color-primary-500);
+  --color-chart-palette-2: var(--color-success-500);
+  --color-chart-palette-3: var(--color-warning-500);
+  --color-chart-palette-4: var(--color-error-500);
+  --color-chart-palette-5: #8b5cf6; /* Purple */
+  --color-chart-palette-6: #06b6d4; /* Cyan */
+  --color-chart-palette-7: #f59e0b; /* Amber */
+  --color-chart-palette-8: #ef4444; /* Red */
+
+  /* ===== TYPOGRAPHY TOKENS ===== */
+
+  /* Font Families */
+  --font-family-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Fira Code', 'Monaco', 'Cascadia Code', 'Roboto Mono', 'Consolas', 'Courier New', monospace;
+
+  /* Font Sizes */
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px */
+  --font-size-2xl: 1.5rem;    /* 24px */
+  --font-size-3xl: 1.875rem;  /* 30px */
+  --font-size-4xl: 2.25rem;   /* 36px */
+  --font-size-5xl: 3rem;      /* 48px */
+
+  /* Font Weights */
+  --font-weight-thin: 100;
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+
+  /* Line Heights */
+  --line-height-tight: 1.25;
+  --line-height-snug: 1.375;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --line-height-loose: 2;
+
+  /* Letter Spacing */
+  --letter-spacing-tighter: -0.05em;
+  --letter-spacing-tight: -0.025em;
+  --letter-spacing-normal: 0em;
+  --letter-spacing-wide: 0.025em;
+  --letter-spacing-wider: 0.05em;
+  --letter-spacing-widest: 0.1em;
+
+  /* ===== SPACING TOKENS ===== */
+
+  /* Spacing Scale (4px base) */
+  --space-0: 0;
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+  --space-20: 5rem;     /* 80px */
+  --space-24: 6rem;     /* 96px */
+  --space-32: 8rem;     /* 128px */
+
+  /* ===== BORDER RADIUS TOKENS ===== */
+
+  --radius-none: 0;
+  --radius-sm: 0.125rem;   /* 2px */
+  --radius-base: 0.25rem;  /* 4px */
+  --radius-md: 0.375rem;   /* 6px */
+  --radius-lg: 0.5rem;     /* 8px */
+  --radius-xl: 0.75rem;    /* 12px */
+  --radius-2xl: 1rem;      /* 16px */
+  --radius-3xl: 1.5rem;    /* 24px */
+  --radius-full: 9999px;
+
+  /* ===== SHADOW TOKENS ===== */
+
+  --shadow-none: 0 0 #0000;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-base: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.1);
+  --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+
+  /* ===== BORDER TOKENS ===== */
+
+  --border-width-0: 0;
+  --border-width-1: 1px;
+  --border-width-2: 2px;
+  --border-width-4: 4px;
+  --border-width-8: 8px;
+
+  /* ===== OPACITY TOKENS ===== */
+
+  --opacity-0: 0;
+  --opacity-25: 0.25;
+  --opacity-50: 0.5;
+  --opacity-75: 0.75;
+  --opacity-100: 1;
+
+  /* ===== Z-INDEX TOKENS ===== */
+
+  --z-index-0: 0;
+  --z-index-10: 10;
+  --z-index-20: 20;
+  --z-index-30: 30;
+  --z-index-40: 40;
+  --z-index-50: 50;
+  --z-index-60: 60;
+  --z-index-auto: auto;
+
+  /* ===== SEMANTIC COLOR TOKENS ===== */
+
+  /* Background Colors */
+  --bg-primary: var(--color-neutral-50);
+  --bg-secondary: var(--color-neutral-100);
+  --bg-tertiary: var(--color-neutral-200);
+  --bg-overlay: rgba(0, 0, 0, 0.5);
+
+  /* Foreground Colors */
+  --fg-primary: var(--color-neutral-900);
+  --fg-secondary: var(--color-neutral-700);
+  --fg-tertiary: var(--color-neutral-500);
+  --fg-muted: var(--color-neutral-400);
+
+  /* Border Colors */
+  --border-primary: var(--color-neutral-200);
+  --border-secondary: var(--color-neutral-300);
+  --border-focus: var(--color-primary-500);
+
+  /* Interactive Colors */
+  --interactive-primary: var(--color-primary-600);
+  --interactive-primary-hover: var(--color-primary-700);
+  --interactive-primary-active: var(--color-primary-800);
+  --interactive-secondary: var(--color-neutral-100);
+  --interactive-secondary-hover: var(--color-neutral-200);
+  --interactive-secondary-active: var(--color-neutral-300);
+
+  /* Status Colors */
+  --status-success: var(--color-success-600);
+  --status-warning: var(--color-warning-600);
+  --status-error: var(--color-error-600);
+  --status-info: var(--color-primary-600);
+}
+
+/* ===== DARK THEME OVERRIDES ===== */
+
+.dark {
+  /* Color Overrides */
+  --bg-primary: var(--color-neutral-900);
+  --bg-secondary: var(--color-neutral-800);
+  --bg-tertiary: var(--color-neutral-700);
+
+  --fg-primary: var(--color-neutral-50);
+  --fg-secondary: var(--color-neutral-300);
+  --fg-tertiary: var(--color-neutral-400);
+  --fg-muted: var(--color-neutral-500);
+
+  --border-primary: var(--color-neutral-700);
+  --border-secondary: var(--color-neutral-600);
+
+  --interactive-secondary: var(--color-neutral-800);
+  --interactive-secondary-hover: var(--color-neutral-700);
+  --interactive-secondary-active: var(--color-neutral-600);
+
+  /* Chart colors for dark theme */
+  --color-chart-primary: var(--color-primary-400);
+  --color-chart-secondary: var(--color-primary-300);
+  --color-chart-success: var(--color-success-400);
+  --color-chart-warning: var(--color-warning-400);
+  --color-chart-error: var(--color-error-400);
+  --color-chart-neutral: var(--color-neutral-500);
+
+  /* Dark theme chart palette */
+  --color-chart-palette-1: var(--color-primary-400);
+  --color-chart-palette-2: var(--color-success-400);
+  --color-chart-palette-3: var(--color-warning-400);
+  --color-chart-palette-4: var(--color-error-400);
+  --color-chart-palette-5: #a78bfa; /* Light purple */
+  --color-chart-palette-6: #22d3ee; /* Light cyan */
+  --color-chart-palette-7: #fbbf24; /* Light amber */
+  --color-chart-palette-8: #f87171; /* Light red */
+
+  /* Shadow adjustments for dark theme */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-base: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.4);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+  --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.15);
+}
+
+/* ===== COMPONENT-SPECIFIC TOKENS ===== */
+
+/* Button Tokens */
+:root {
+  --button-height-sm: 2rem;    /* 32px */
+  --button-height-md: 2.5rem;  /* 40px */
+  --button-height-lg: 3rem;    /* 48px */
+
+  --button-padding-x-sm: 0.75rem;  /* 12px */
+  --button-padding-x-md: 1rem;     /* 16px */
+  --button-padding-x-lg: 1.5rem;   /* 24px */
+
+  --button-font-size-sm: var(--font-size-sm);
+  --button-font-size-md: var(--font-size-sm);
+  --button-font-size-lg: var(--font-size-base);
+
+  --button-border-radius: var(--radius-lg);
+  --button-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Input Tokens */
+:root {
+  --input-height: 2.5rem;           /* 40px */
+  --input-padding-x: 0.75rem;       /* 12px */
+  --input-padding-y: 0.5rem;        /* 8px */
+  --input-border-radius: var(--radius-lg);
+  --input-border-width: 1px;
+  --input-font-size: var(--font-size-sm);
+  --input-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Card Tokens */
+:root {
+  --card-padding: var(--space-6);
+  --card-border-radius: var(--radius-xl);
+  --card-shadow: var(--shadow-sm);
+  --card-shadow-hover: var(--shadow-md);
+  --card-border-width: 1px;
+}
+
+/* Modal Tokens */
+:root {
+  --modal-max-width-sm: 20rem;    /* 320px */
+  --modal-max-width-md: 28rem;    /* 448px */
+  --modal-max-width-lg: 36rem;    /* 576px */
+  --modal-max-width-xl: 48rem;    /* 768px */
+  --modal-max-width-2xl: 64rem;   /* 1024px */
+
+  --modal-padding: var(--space-6);
+  --modal-border-radius: var(--radius-2xl);
+  --modal-shadow: var(--shadow-2xl);
+}
+
+/* ===== RESPONSIVE TOKENS ===== */
+
+/* Mobile-specific overrides */
+@media (max-width: 768px) {
+  :root {
+    /* Larger touch targets on mobile */
+    --button-height-sm: 2.75rem;   /* 44px */
+    --button-height-md: 3rem;      /* 48px */
+    --button-height-lg: 3.25rem;   /* 52px */
+
+    --input-height: 3rem;          /* 48px */
+    --input-font-size: var(--font-size-base); /* Prevent zoom on iOS */
+  }
+}
+
+/* ===== UTILITY CLASSES ===== */
+
+/* Apply design tokens to Tailwind utilities */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Focus visible utilities */
+  .focus-visible-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+    --tw-ring-color: var(--border-focus);
+    --tw-ring-offset-color: var(--bg-primary);
+  }
+
+  /* Button base styles */
+  .btn-base {
+    @apply inline-flex items-center justify-center whitespace-nowrap font-medium transition-colors;
+    height: var(--button-height-md);
+    padding-left: var(--button-padding-x-md);
+    padding-right: var(--button-padding-x-md);
+    border-radius: var(--button-border-radius);
+    font-size: var(--button-font-size-md);
+    transition: var(--button-transition);
+  }
+
+  .btn-sm {
+    height: var(--button-height-sm);
+    padding-left: var(--button-padding-x-sm);
+    padding-right: var(--button-padding-x-sm);
+    font-size: var(--button-font-size-sm);
+  }
+
+  .btn-lg {
+    height: var(--button-height-lg);
+    padding-left: var(--button-padding-x-lg);
+    padding-right: var(--button-padding-x-lg);
+    font-size: var(--button-font-size-lg);
+  }
+
+  /* Input base styles */
+  .input-base {
+    @apply flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    height: var(--input-height);
+    padding-left: var(--input-padding-x);
+    padding-right: var(--input-padding-x);
+    border-radius: var(--input-border-radius);
+    font-size: var(--input-font-size);
+    transition: var(--input-transition);
+  }
+
+  /* Card base styles */
+  .card-base {
+    @apply rounded-lg border bg-card text-card-foreground shadow-sm;
+    padding: var(--card-padding);
+    border-radius: var(--card-border-radius);
+    box-shadow: var(--card-shadow);
+    border-width: var(--card-border-width);
+  }
+
+  .card-hover {
+    transition: box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card-hover:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+}
+
+/* ===== CHART THEME INTEGRATION ===== */
+
+/* Chart.js theme integration */
+.chart-theme {
+  --chart-color-1: var(--color-chart-palette-1);
+  --chart-color-2: var(--color-chart-palette-2);
+  --chart-color-3: var(--color-chart-palette-3);
+  --chart-color-4: var(--color-chart-palette-4);
+  --chart-color-5: var(--color-chart-palette-5);
+  --chart-color-6: var(--color-chart-palette-6);
+  --chart-color-7: var(--color-chart-palette-7);
+  --chart-color-8: var(--color-chart-palette-8);
+}
+
+/* ===== ACCESSIBILITY TOKENS ===== */
+
+/* Focus indicators */
+:root {
+  --focus-ring-width: 2px;
+  --focus-ring-color: var(--color-primary-500);
+  --focus-ring-offset: 2px;
+  --focus-ring-offset-color: var(--bg-primary);
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  :root {
+    --border-primary: var(--color-neutral-900);
+    --border-secondary: var(--color-neutral-800);
+  }
+
+  .dark {
+    --border-primary: var(--color-neutral-100);
+    --border-secondary: var(--color-neutral-200);
+  }
+}
+
+/* ===== RedAIssa THEME ===== */
+
+/* RedAIssa Core Colors */
+:root {
+  --rs-color-white: #FFFFFF;
+  --rs-color-black: #000000;
+  --rs-color-red: #E50914;
+}
+
+/* RedAIssa Light Theme */
+[data-theme="RedAIssa"] {
+  /* Core Tokens */
+  --rs-bg: var(--rs-color-white);
+  --rs-surface: rgba(0, 0, 0, 0.02);
+  --rs-text: var(--rs-color-black);
+  --rs-primary: var(--rs-color-red);
+  --rs-border: rgba(0, 0, 0, 0.12);
+  --rs-focus: rgba(229, 9, 20, 0.40);
+  --rs-hover: rgba(0, 0, 0, 0.04);
+  --rs-disabled-text: rgba(0, 0, 0, 0.38);
+  --rs-disabled-bg: rgba(0, 0, 0, 0.12);
+
+  /* Font Family Override */
+  --font-family-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+
+  /* Background and Foreground */
+  --bg-primary: var(--rs-bg);
+  --bg-secondary: var(--rs-surface);
+  --bg-tertiary: rgba(0, 0, 0, 0.04);
+  --bg-overlay: rgba(0, 0, 0, 0.5);
+
+  --fg-primary: var(--rs-text);
+  --fg-secondary: rgba(0, 0, 0, 0.87);
+  --fg-tertiary: rgba(0, 0, 0, 0.60);
+  --fg-muted: rgba(0, 0, 0, 0.38);
+
+  /* Border Colors */
+  --border-primary: var(--rs-border);
+  --border-secondary: rgba(0, 0, 0, 0.20);
+  --border-focus: var(--rs-focus);
+
+  /* Interactive Colors - Red Theme */
+  --interactive-primary: var(--rs-primary);
+  --interactive-primary-hover: rgba(229, 9, 20, 0.90);
+  --interactive-primary-active: rgba(229, 9, 20, 0.80);
+  --interactive-secondary: var(--rs-surface);
+  --interactive-secondary-hover: var(--rs-hover);
+  --interactive-secondary-active: rgba(0, 0, 0, 0.08);
+
+  /* Status Colors */
+  --status-success: var(--rs-primary);
+  --status-warning: var(--rs-primary);
+  --status-error: var(--rs-primary);
+  --status-info: var(--rs-primary);
+
+  /* Button-specific overrides */
+  --button-transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  --button-height-md: 2.5rem; /* 40px */
+  --button-padding-x-md: 1rem; /* 16px */
+
+  /* Focus ring */
+  --focus-ring-color: var(--rs-focus);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Shadow adjustments */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+
+  /* Card adjustments */
+  --card-shadow: var(--shadow-sm);
+  --card-shadow-hover: var(--shadow-md);
+
+  /* Chart colors */
+  --color-chart-primary: var(--rs-primary);
+  --color-chart-secondary: rgba(229, 9, 20, 0.80);
+  --color-chart-success: var(--rs-primary);
+  --color-chart-warning: var(--rs-primary);
+  --color-chart-error: var(--rs-primary);
+  --color-chart-neutral: rgba(0, 0, 0, 0.60);
+}
+
+/* Dark variant of RedAIssa theme */
+[data-theme="RedAIssa"].dark,
+[data-theme="RedAIssa-dark"] {
+  /* Core Tokens */
+  --rs-bg: var(--rs-color-black);
+  --rs-surface: rgba(255, 255, 255, 0.06);
+  --rs-text: var(--rs-color-white);
+  --rs-primary: var(--rs-color-red);
+  --rs-border: rgba(255, 255, 255, 0.16);
+  --rs-focus: rgba(229, 9, 20, 0.50);
+  --rs-hover: rgba(255, 255, 255, 0.08);
+  --rs-disabled-text: rgba(255, 255, 255, 0.38);
+  --rs-disabled-bg: rgba(255, 255, 255, 0.12);
+
+  /* Dark background variants */
+  --bg-primary: var(--rs-bg);
+  --bg-secondary: var(--rs-surface);
+  --bg-tertiary: rgba(255, 255, 255, 0.10);
+  --bg-overlay: rgba(0, 0, 0, 0.7);
+
+  /* Light foreground for dark theme */
+  --fg-primary: var(--rs-text);
+  --fg-secondary: rgba(255, 255, 255, 0.87);
+  --fg-tertiary: rgba(255, 255, 255, 0.60);
+  --fg-muted: rgba(255, 255, 255, 0.38);
+
+  /* Dark theme borders */
+  --border-primary: var(--rs-border);
+  --border-secondary: rgba(255, 255, 255, 0.24);
+  --border-focus: var(--rs-focus);
+
+  /* Interactive colors adjusted for contrast */
+  --interactive-primary: var(--rs-primary);
+  --interactive-primary-hover: rgba(229, 9, 20, 0.90);
+  --interactive-primary-active: rgba(229, 9, 20, 0.80);
+  --interactive-secondary: var(--rs-surface);
+  --interactive-secondary-hover: var(--rs-hover);
+  --interactive-secondary-active: rgba(255, 255, 255, 0.16);
+
+  /* Status colors */
+  --status-success: var(--rs-primary);
+  --status-warning: var(--rs-primary);
+  --status-error: var(--rs-primary);
+  --status-info: var(--rs-primary);
+
+  /* Dark theme shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.15);
+
+  /* Dark theme chart colors */
+  --color-chart-primary: var(--rs-primary);
+  --color-chart-secondary: rgba(229, 9, 20, 0.80);
+  --color-chart-success: var(--rs-primary);
+  --color-chart-warning: var(--rs-primary);
+  --color-chart-error: var(--rs-primary);
+  --color-chart-neutral: rgba(255, 255, 255, 0.60);
+}
+
+/* ===== DEFAULT THEME BUTTON STYLES ===== */
+
+.btn--primary {
+  background-color: var(--interactive-primary);
+  color: var(--fg-primary);
+  border: none;
+}
+
+.btn--primary:hover {
+  background-color: var(--interactive-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn--primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring-offset) var(--bg-primary), 0 0 0 calc(var(--focus-ring-width) + var(--focus-ring-offset)) var(--focus-ring-color);
+}
+
+.btn--secondary {
+  background-color: var(--interactive-secondary);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn--secondary:hover {
+  background-color: var(--interactive-secondary-hover);
+}
+
+.btn--ghost {
+  background-color: transparent;
+  color: var(--fg-primary);
+  border: 1px solid var(--border-primary);
+}
+
+.btn--ghost:hover {
+  background-color: var(--bg-secondary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn--danger {
+  background-color: var(--color-error-500);
+  color: #FFFFFF;
+  border: none;
+}
+
+.btn--danger:hover {
+  background-color: var(--color-error-600);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+/* ===== BUTTON VARIANTS FOR RedAIssa THEME ===== */
+
+[data-theme="RedAIssa"] .btn--primary {
+  background-color: var(--rs-primary);
+  color: var(--rs-color-white);
+  border: none;
+}
+
+[data-theme="RedAIssa"] .btn--primary:hover {
+  background-color: var(--interactive-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="RedAIssa"] .btn--primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring-offset) var(--bg-primary), 0 0 0 calc(var(--focus-ring-width) + var(--focus-ring-offset)) var(--focus-ring-color);
+}
+
+[data-theme="RedAIssa"] .btn--secondary {
+  background-color: var(--rs-surface);
+  color: var(--rs-text);
+  border: 1px solid var(--rs-border);
+}
+
+[data-theme="RedAIssa"] .btn--secondary:hover {
+  background-color: var(--rs-hover);
+}
+
+[data-theme="RedAIssa"] .btn--ghost {
+  background-color: transparent;
+  color: var(--rs-text);
+  border: 1px solid var(--rs-border);
+}
+
+[data-theme="RedAIssa"] .btn--ghost:hover {
+  background-color: var(--rs-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="RedAIssa"] .btn--danger {
+  background-color: var(--rs-primary);
+  color: var(--rs-color-white);
+  border: none;
+}
+
+[data-theme="RedAIssa"] .btn--danger:hover {
+  background-color: var(--interactive-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Reduced motion support for RedAIssa theme */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="RedAIssa"] .btn--primary:hover,
+  [data-theme="RedAIssa"] .btn--ghost:hover,
+  [data-theme="RedAIssa"] .btn--danger:hover {
+    transform: none;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --button-transition: none;
+    --input-transition: none;
+  }
+
+  [data-theme="RedAIssa"] {
+    --button-transition: none;
+  }
+}

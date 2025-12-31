@@ -1,0 +1,25 @@
+UI Field,Table.Column,Type,Null/Default,Index/FK,Migration?,Seed?,Mismatch?,Action
+Entry ID,id,VARCHAR(255),NOT NULL (CUID),PRIMARY KEY,✅ Yes,❌ No,❌ None,✅ Verified
+Employee,employeeId,VARCHAR(255),NOT NULL (FK),FK→Employee.id,✅ Yes,✅ Yes,❌ None,✅ Verified
+Project,projectId,VARCHAR(255),NULL (FK),FK→Project.id,✅ Yes,✅ Yes,❌ None,✅ Verified
+Date,date,DATETIME,NOT NULL,-,✅ Yes,✅ Yes,❌ None,✅ Verified
+Start Time,startTime,DATETIME,NOT NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+End Time,endTime,DATETIME,NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Hours,hours,DECIMAL(5,2),NOT NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Description,description,TEXT,NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Category,category,VARCHAR(50),NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Billable,billable,BOOLEAN,NOT NULL (true),-,✅ Yes,❌ No,❌ None,✅ Verified
+Approved,approved,BOOLEAN,NOT NULL (false),INDEX,✅ Yes,❌ No,❌ None,✅ Verified
+Approved By,approvedBy,VARCHAR(255),NULL (FK),FK→User.id,✅ Yes,❌ No,❌ None,✅ Verified
+Company,companyId,VARCHAR(255),NOT NULL (FK),INDEX+FK→Company.id,✅ Yes,✅ Yes,❌ None,✅ Verified
+Created,createdAt,DATETIME,NOT NULL (now()),INDEX,✅ Yes,❌ No,❌ None,✅ Verified
+Updated,updatedAt,DATETIME,NOT NULL (now()),-,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion ID,id,VARCHAR(255),NOT NULL (CUID),PRIMARY KEY,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Company,companyId,VARCHAR(255),NOT NULL (FK),INDEX+FK→Company.id,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Employee,employeeId,VARCHAR(255),NOT NULL (FK),INDEX+FK→Employee.id,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Date,date,DATETIME,NOT NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Hours,hours,DECIMAL(5,2),NOT NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Description,description,TEXT,NOT NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Source,source,VARCHAR(50),NOT NULL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Status,status,VARCHAR(20),NOT NULL ('Pending'),INDEX,✅ Yes,❌ No,❌ None,✅ Verified
+Suggestion Created,createdAt,DATETIME,NOT NULL (now()),INDEX,✅ Yes,❌ No,❌ None,✅ Verified

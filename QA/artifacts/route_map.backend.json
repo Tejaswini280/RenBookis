@@ -1,0 +1,606 @@
+{
+  "routes": [
+    {
+      "method": "POST",
+      "url": "/auth/login",
+      "handler": "login",
+      "file": "server/src/routes/auth.ts:27",
+      "auth": false,
+      "validation": "email, password"
+    },
+    {
+      "method": "POST", 
+      "url": "/auth/register",
+      "handler": "register",
+      "file": "server/src/routes/auth.ts:43",
+      "auth": false,
+      "validation": "email, name, password, role, companyName"
+    },
+    {
+      "method": "POST",
+      "url": "/auth/mfa/setup",
+      "handler": "mfaSetup",
+      "file": "server/src/routes/auth.ts:70",
+      "auth": false,
+      "validation": "userId"
+    },
+    {
+      "method": "POST",
+      "url": "/auth/mfa/verify",
+      "handler": "mfaVerify",
+      "file": "server/src/routes/auth.ts:82",
+      "auth": false,
+      "validation": "userId, token"
+    },
+    {
+      "method": "POST",
+      "url": "/auth/mfa/login",
+      "handler": "mfaLogin",
+      "file": "server/src/routes/auth.ts:94",
+      "auth": false,
+      "validation": "userId, token"
+    },
+    {
+      "method": "POST",
+      "url": "/auth/dev/promote-superadmin",
+      "handler": "promoteSuperAdmin",
+      "file": "server/src/routes/auth.ts:106",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/expenses",
+      "handler": "listExpenses",
+      "file": "server/src/routes/expenses.ts:55",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/expenses/categories",
+      "handler": "listCategories",
+      "file": "server/src/routes/expenses.ts:62",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/expenses/categories",
+      "handler": "createCategory",
+      "file": "server/src/routes/expenses.ts:70",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "name, type, budgetLimit"
+    },
+    {
+      "method": "PATCH",
+      "url": "/expenses/categories/:id",
+      "handler": "updateCategory",
+      "file": "server/src/routes/expenses.ts:88",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "name, type, budgetLimit"
+    },
+    {
+      "method": "DELETE",
+      "url": "/expenses/categories/:id",
+      "handler": "deleteCategory",
+      "file": "server/src/routes/expenses.ts:109",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/expenses",
+      "handler": "createExpense",
+      "file": "server/src/routes/expenses.ts:123",
+      "auth": ["Admin", "Accountant", "Employee", "Manager"],
+      "validation": "amount, description, category, date"
+    },
+    {
+      "method": "PATCH",
+      "url": "/expenses/:id",
+      "handler": "updateExpense",
+      "file": "server/src/routes/expenses.ts:183",
+      "auth": ["Admin", "Accountant", "Manager", "Employee"],
+      "validation": "amount, description, category, date"
+    },
+    {
+      "method": "DELETE",
+      "url": "/expenses/:id",
+      "handler": "deleteExpense",
+      "file": "server/src/routes/expenses.ts:227",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/expenses/recurring",
+      "handler": "listRecurringExpenses",
+      "file": "server/src/routes/expenses.recurring.ts:6",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/expenses/recurring",
+      "handler": "createRecurringExpense",
+      "file": "server/src/routes/expenses.recurring.ts:13",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "amount, description, category, cadence, nextRunDate"
+    },
+    {
+      "method": "GET",
+      "url": "/employees",
+      "handler": "listEmployees",
+      "file": "server/src/routes/employees.ts:6",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/employees",
+      "handler": "createEmployee",
+      "file": "server/src/routes/employees.ts:44",
+      "auth": ["Admin", "Manager", "HR", "Accountant"],
+      "validation": "name, email, role, department, position, salary, hireDate"
+    },
+    {
+      "method": "PATCH",
+      "url": "/employees/:id",
+      "handler": "updateEmployee",
+      "file": "server/src/routes/employees.ts:76",
+      "auth": ["Admin", "Manager", "HR", "Accountant"],
+      "validation": "name, email, role, department, position, salary"
+    },
+    {
+      "method": "GET",
+      "url": "/employees/hierarchy",
+      "handler": "getHierarchy",
+      "file": "server/src/routes/employees.ts:114",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/employees/analytics/departments",
+      "handler": "getDepartmentAnalytics",
+      "file": "server/src/routes/employees.ts:143",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/employees/:id/reviews",
+      "handler": "getEmployeeReviews",
+      "file": "server/src/routes/employees.ts:188",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/employees/:id/reviews",
+      "handler": "createEmployeeReview",
+      "file": "server/src/routes/employees.ts:207",
+      "auth": ["Admin", "Manager"],
+      "validation": "rating, comments, reviewDate"
+    },
+    {
+      "method": "POST",
+      "url": "/employees/leave",
+      "handler": "createLeaveRequest",
+      "file": "server/src/routes/employees.ts:240",
+      "auth": ["any"],
+      "validation": "type, startDate, endDate, reason"
+    },
+    {
+      "method": "PATCH",
+      "url": "/employees/leave/:id",
+      "handler": "updateLeaveRequest",
+      "file": "server/src/routes/employees.ts:311",
+      "auth": ["Admin", "Manager", "HR", "Accountant"],
+      "validation": "status, approvedBy"
+    },
+    {
+      "method": "POST",
+      "url": "/employees/payroll",
+      "handler": "createPayroll",
+      "file": "server/src/routes/employees.ts:319",
+      "auth": ["Admin", "Accountant"],
+      "validation": "employeeId, period, grossPay, taxes, insurance, retirement, other"
+    },
+    {
+      "method": "GET",
+      "url": "/projects",
+      "handler": "listProjects",
+      "file": "server/src/routes/projects.ts:43",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/projects",
+      "handler": "createProject",
+      "file": "server/src/routes/projects.ts:76",
+      "auth": ["Admin", "Manager"],
+      "validation": "name, description, startDate, endDate, budget, clientId, managerId"
+    },
+    {
+      "method": "PATCH",
+      "url": "/projects/:id",
+      "handler": "updateProject",
+      "file": "server/src/routes/projects.ts:109",
+      "auth": ["Admin", "Manager"],
+      "validation": "name, description, startDate, endDate, budget, status"
+    },
+    {
+      "method": "DELETE",
+      "url": "/projects/:id",
+      "handler": "deleteProject",
+      "file": "server/src/routes/projects.ts:143",
+      "auth": ["Admin"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/projects/:id/assignments",
+      "handler": "getProjectAssignments",
+      "file": "server/src/routes/projects.ts:162",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/projects/:id/assignments",
+      "handler": "createProjectAssignment",
+      "file": "server/src/routes/projects.ts:187",
+      "auth": ["Admin", "Manager"],
+      "validation": "employeeId, role, startDate, endDate, allocation, hourlyRate"
+    },
+    {
+      "method": "DELETE",
+      "url": "/projects/:id/assignments/:assignmentId",
+      "handler": "deleteProjectAssignment",
+      "file": "server/src/routes/projects.ts:218",
+      "auth": ["Admin", "Manager"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/time",
+      "handler": "listTimeEntries",
+      "file": "server/src/routes/time.ts:28",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/time",
+      "handler": "createTimeEntry",
+      "file": "server/src/routes/time.ts:72",
+      "auth": ["any"],
+      "validation": "projectId, date, startTime, endTime, hours, description, category"
+    },
+    {
+      "method": "PATCH",
+      "url": "/time/:id",
+      "handler": "updateTimeEntry",
+      "file": "server/src/routes/time.ts:110",
+      "auth": ["any"],
+      "validation": "startTime, endTime, hours, description, category"
+    },
+    {
+      "method": "PATCH",
+      "url": "/time/:id/approve",
+      "handler": "approveTimeEntry",
+      "file": "server/src/routes/time.ts:158",
+      "auth": ["Admin", "Manager"],
+      "validation": "approved"
+    },
+    {
+      "method": "DELETE",
+      "url": "/time/:id",
+      "handler": "deleteTimeEntry",
+      "file": "server/src/routes/time.ts:186",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/time/summary/:employeeId",
+      "handler": "getTimeSummary",
+      "file": "server/src/routes/time.ts:219",
+      "auth": ["Admin", "Manager"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/billing",
+      "handler": "getBillingData",
+      "file": "server/src/routes/billing.ts:6",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/billing/clients",
+      "handler": "createClient",
+      "file": "server/src/routes/billing.ts:15",
+      "auth": ["Admin", "Accountant"],
+      "validation": "name, email, phone, address, taxId, paymentTerms"
+    },
+    {
+      "method": "PATCH",
+      "url": "/billing/clients/:id",
+      "handler": "updateClient",
+      "file": "server/src/routes/billing.ts:35",
+      "auth": ["Admin", "Accountant"],
+      "validation": "name, email, phone, address, taxId, paymentTerms, status"
+    },
+    {
+      "method": "POST",
+      "url": "/billing/invoices",
+      "handler": "createInvoice",
+      "file": "server/src/routes/billing.ts:41",
+      "auth": ["Admin", "Accountant"],
+      "validation": "clientId, issueDate, dueDate, items, taxRate"
+    },
+    {
+      "method": "PATCH",
+      "url": "/billing/invoices/:id",
+      "handler": "updateInvoice",
+      "file": "server/src/routes/billing.ts:123",
+      "auth": ["Admin", "Accountant"],
+      "validation": "status, paymentMethod, paidDate"
+    },
+    {
+      "method": "POST",
+      "url": "/billing/bills",
+      "handler": "createBill",
+      "file": "server/src/routes/billing.ts:187",
+      "auth": ["Admin", "Accountant"],
+      "validation": "vendorId, vendorName, amount, dueDate, description, category"
+    },
+    {
+      "method": "PATCH",
+      "url": "/billing/bills/:id",
+      "handler": "updateBill",
+      "file": "server/src/routes/billing.ts:200",
+      "auth": ["Admin", "Accountant"],
+      "validation": "status, paymentDate, paymentMethod"
+    },
+    {
+      "method": "GET",
+      "url": "/analytics",
+      "handler": "getAnalytics",
+      "file": "server/src/routes/analytics.ts:6",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/analytics/projects/:projectId",
+      "handler": "getProjectAnalytics",
+      "file": "server/src/routes/analytics.ts:176",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/analytics/departments",
+      "handler": "getDepartmentAnalytics",
+      "file": "server/src/routes/analytics.ts:281",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/reports/expense-summary.pdf",
+      "handler": "generateExpenseReport",
+      "file": "server/src/routes/reports.ts:7",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/aging/ar",
+      "handler": "getAccountsReceivable",
+      "file": "server/src/routes/aging.ts:15",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/aging/ap",
+      "handler": "getAccountsPayable",
+      "file": "server/src/routes/aging.ts:27",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/aging/ar/list",
+      "handler": "getARList",
+      "file": "server/src/routes/aging.ts:39",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/aging/ap/list",
+      "handler": "getAPList",
+      "file": "server/src/routes/aging.ts:48",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "GET",
+      "url": "/companies/me",
+      "handler": "getMyCompany",
+      "file": "server/src/routes/companies.ts:7",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "PATCH",
+      "url": "/companies/me",
+      "handler": "updateMyCompany",
+      "file": "server/src/routes/companies.ts:16",
+      "auth": ["Admin", "Accountant", "Manager"],
+      "validation": "name, taxId, address, industry, foundedYear, currency, fiscalYearStart, timezone"
+    },
+    {
+      "method": "GET",
+      "url": "/companies",
+      "handler": "listCompanies",
+      "file": "server/src/routes/companies.ts:42",
+      "auth": ["SuperAdmin"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/companies",
+      "handler": "createCompany",
+      "file": "server/src/routes/companies.ts:49",
+      "auth": ["SuperAdmin"],
+      "validation": "name, taxId, address, industry, foundedYear, currency, fiscalYearStart, timezone"
+    },
+    {
+      "method": "GET",
+      "url": "/users/me",
+      "handler": "getMyProfile",
+      "file": "server/src/routes/users.ts:8",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "PATCH",
+      "url": "/users/me",
+      "handler": "updateMyProfile",
+      "file": "server/src/routes/users.ts:17",
+      "auth": ["any"],
+      "validation": "name, email, avatar"
+    },
+    {
+      "method": "GET",
+      "url": "/users",
+      "handler": "listUsers",
+      "file": "server/src/routes/users.ts:65",
+      "auth": ["Admin", "Manager", "Accountant"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/users",
+      "handler": "createUser",
+      "file": "server/src/routes/users.ts:73",
+      "auth": ["Admin"],
+      "validation": "email, name, password, role"
+    },
+    {
+      "method": "PATCH",
+      "url": "/users/:id",
+      "handler": "updateUser",
+      "file": "server/src/routes/users.ts:86",
+      "auth": ["Admin"],
+      "validation": "name, email, role, avatar"
+    },
+    {
+      "method": "POST",
+      "url": "/users/:id/assign-company",
+      "handler": "assignUserToCompany",
+      "file": "server/src/routes/users.ts:98",
+      "auth": ["SuperAdmin"],
+      "validation": "companyId"
+    },
+    {
+      "method": "POST",
+      "url": "/files/upload",
+      "handler": "uploadFile",
+      "file": "server/src/routes/files.ts:21",
+      "auth": ["any"],
+      "validation": "file (multipart)"
+    },
+    {
+      "method": "GET",
+      "url": "/files/list",
+      "handler": "listFiles",
+      "file": "server/src/routes/files.ts:52",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "DELETE",
+      "url": "/files/:id",
+      "handler": "deleteFile",
+      "file": "server/src/routes/files.ts:99",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/files/share",
+      "handler": "shareFile",
+      "file": "server/src/routes/files.ts:127",
+      "auth": ["any"],
+      "validation": "fileId, email, permissions"
+    },
+    {
+      "method": "POST",
+      "url": "/ocr/extract",
+      "handler": "extractTextFromImage",
+      "file": "server/src/routes/ocr.ts:8",
+      "auth": ["any"],
+      "validation": "file (multipart)"
+    },
+    {
+      "method": "GET",
+      "url": "/integrations",
+      "handler": "listIntegrations",
+      "file": "server/src/routes/integrations.ts:6",
+      "auth": ["any"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/integrations/:id/connect",
+      "handler": "connectIntegration",
+      "file": "server/src/routes/integrations.ts:13",
+      "auth": ["Admin"],
+      "validation": "settings"
+    },
+    {
+      "method": "POST",
+      "url": "/integrations/:id/disconnect",
+      "handler": "disconnectIntegration",
+      "file": "server/src/routes/integrations.ts:20",
+      "auth": ["Admin"],
+      "validation": "none"
+    },
+    {
+      "method": "POST",
+      "url": "/dev/seed",
+      "handler": "seedDatabase",
+      "file": "server/src/routes/dev.ts:6",
+      "auth": false,
+      "validation": "none"
+    }
+  ],
+  "middleware": {
+    "auth": {
+      "function": "authMiddleware",
+      "file": "server/src/routes/auth.ts:10",
+      "roles": ["SuperAdmin", "Admin", "Accountant", "Employee", "Manager", "HR"]
+    },
+    "upload": {
+      "function": "multer",
+      "file": "server/src/routes/files.ts:1",
+      "config": "single file upload"
+    }
+  },
+  "validation": {
+    "expense": {
+      "file": "server/src/routes/expenses.ts:7",
+      "rules": ["amount > 0", "description required", "category required", "valid date"]
+    }
+  }
+}

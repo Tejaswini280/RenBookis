@@ -1,0 +1,71 @@
+{
+    "family": "renbooks-staging-api",
+    "containerDefinitions": [
+        {
+            "name": "app",
+            "image": "489407728240.dkr.ecr.ap-south-1.amazonaws.com/renbooks-staging-server:2dde0fbae1df85cd9c982eefa801c0499e1316cb",
+            "cpu": 0,
+            "portMappings": [
+                {
+                    "containerPort": 4000,
+                    "hostPort": 4000,
+                    "protocol": "tcp"
+                }
+            ],
+            "essential": true,
+            "environment": [
+                {
+                    "name": "S3_BUCKET",
+                    "value": "renbooks-staging-receipts"
+                },
+                {
+                    "name": "DATABASE_URL",
+                    "value": "postgresql://renbooks_staging_user:%25%7BvP41%3DDT%7B%21Sd%2CT2%7BM%7C7@renbooks-staging-pg.c1k2yqceu5v4.ap-south-1.rds.amazonaws.com:5432/renbooks_staging_db?schema=public&sslmode=require"
+                },
+                {
+                    "name": "PORT",
+                    "value": "4000"
+                },
+                {
+                    "name": "S3_REGION",
+                    "value": "ap-south-1"
+                },
+                {
+                    "name": "JWT_SECRET",
+                    "value": "dev_secret_key_change_in_production"
+                },
+                {
+                    "name": "ENABLE_SEED",
+                    "value": "true"
+                },
+                {
+                    "name": "NODE_ENV",
+                    "value": "staging"
+                }
+            ],
+            "mountPoints": [],
+            "volumesFrom": [],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/renbooks-staging-api",
+                    "awslogs-region": "ap-south-1",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            },
+            "systemControls": []
+        }
+    ],
+    "taskRoleArn": "arn:aws:iam::489407728240:role/renbooks-staging-api-task-role",
+    "executionRoleArn": "arn:aws:iam::489407728240:role/renbooks-staging-api-task-exec",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": [
+        "FARGATE"
+    ],
+    "cpu": "512",
+    "memory": "1024",
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    }
+}

@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+
+# Block access to admin and API endpoints
+Disallow: /api/
+Disallow: /admin/
+
+# Allow access to CSS, JS, and image files
+Allow: *.css
+Allow: *.js
+Allow: *.png
+Allow: *.jpg
+Allow: *.jpeg
+Allow: *.gif
+Allow: *.svg
+Allow: *.ico
+
+# Sitemap
+Sitemap: https://renbooks.ai/sitemap.xml

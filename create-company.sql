@@ -1,0 +1,31 @@
+INSERT INTO "Company" (
+  "id",
+  "name",
+  "taxId",
+  "address",
+  "industry",
+  "foundedYear",
+  "currency",
+  "fiscalYearStart",
+  "timezone",
+  "requireApproval",
+  "autoApproveUnder",
+  "requireReceipts",
+  "createdAt",
+  "updatedAt"
+) VALUES (
+  gen_random_uuid(),
+  'Acme Corporation',
+  '12-3456789',
+  '123 Business St, San Francisco, CA 94105',
+  'Technology',
+  2020,
+  'USD',
+  'January',
+  'America/Los_Angeles',
+  true,
+  false,
+  true,
+  NOW(),
+  NOW()
+) ON CONFLICT DO NOTHING;

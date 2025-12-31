@@ -1,0 +1,12 @@
+Module,Sub-Feature,Our Product,Competitor Example,Gap,Enhancement Plan
+Employee,Personal Info,✅,✅,None,Maintain
+Employee,Professional Info,✅,✅,None,Maintain
+Employee,Banking Details,❌,✅ (Comp. 2, 4),Missing,Add secure banking data storage
+Employee,Resume Upload & Auto-Fill,❌,✅ (Comp. 1, 2),Missing,Integrate Resume Parser + AI auto-fill
+Settings,Role Permissions,⚠️ Page-level only,✅ (Comp. 1, 3),Missing depth,Add page → sub-page → feature → action permissions
+Billing,Expense OCR,❌,✅ (Comp. 2, 4),Missing,Add OCR + AI classification
+Billing,Anomaly Detection,❌,✅ (Comp. 4),Missing,Implement ML-based anomaly alerts
+Analytics,Forecasting,❌,✅ (Comp. 3, 5),Missing,Add AI-based predictions
+Projects,Auto Task Suggestions,❌,✅ (Comp. 2),Missing,LLM-based task breakdown
+Timesheets,AI Auto-Logging,❌,✅ (Comp. 2, 3),Missing,Track activity → auto log times
+

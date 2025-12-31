@@ -1,0 +1,131 @@
+UI Element,UI Field,DB Table,DB Column,Data Type,Transformation,Validation,Required,Notes
+Header Title,Page Title,Static,"Bank Integration",string,None,None,true,Static page title
+Header Description,Page Description,Static,"Connect your bank accounts and reconcile transactions automatically",string,None,None,true,Static description
+Summary Cards,Total Transactions Count,reconciliation_summary,calculated,integer,formatNumber(),None,true,Aggregated from bank_transactions
+Summary Cards,Matched Transactions Count,reconciliation_summary,calculated,integer,formatNumber(),None,true,Aggregated matched transactions
+Summary Cards,Unreconciled Transactions Count,reconciliation_summary,calculated,integer,formatNumber(),None,true,Aggregated unmatched transactions
+Summary Cards,Matched Percentage,reconciliation_summary,calculated,decimal,toPercentage(),None,true,Calculated from matched/total amounts
+Summary Cards,Last Sync Date,reconciliation_summary,last_sync_date,timestamp,toLocaleDateString(),isValidDate(),false,Shows "Never" if null
+Accounts Tab,Account Name,bank_accounts,name,varchar(100),None,length: 1-100,true,User-defined account name
+Accounts Tab,Account Type Badge,bank_accounts,account_type,enum,string,None,true,Display as capitalized enum value
+Accounts Tab,Institution Name,bank_accounts,institution_name,varchar(100),None,length: 1-100,true,Bank/financial institution name
+Accounts Tab,Transaction Count,bank_accounts,_count.transactions,integer,formatNumber(),None,true,Aggregated from bank_transactions
+Accounts Tab,Account Balance,bank_accounts,balance,decimal(15,2),formatCurrency(),isValidAmount(),false,Optional balance display
+Accounts Tab,Last Sync Date,bank_accounts,last_sync_at,timestamp,toLocaleDateString(),isValidDate(),false,Shows "Never" if null
+Transactions Tab,Transaction Date,bank_transactions,date,date,toLocaleDateString(),isValidDate(),true,Formatted locale date
+Transactions Tab,Transaction Description,bank_transactions,description,text,None,length <= 1000,true,Primary transaction description
+Transactions Tab,Transaction Merchant,bank_transactions,merchant,varchar(255),defaultDisplay('—'),None,false,Shows merchant name or dash
+Transactions Tab,Transaction Amount,bank_transactions,amount,decimal(15,2),formatCurrency(),isValidAmount(),true,Color-coded positive/negative
+Transactions Tab,Transaction Status,bank_transactions,status,enum,getStatusBadge(),validStatus(),true,Badge with status-specific styling
+Transactions Tab,Account Name,bank_transactions,bank_account.name,varchar(100),coalesceDisplay('N/A'),None,false,Linked account name
+Transactions Tab,Find Match Button,bank_transactions,status,enum,conditionalRender(),None,false,Only shown for Unreconciled status
+Auto-Match Controls,Dry Run Button,N/A,N/A,boolean,None,None,true,Triggers preview API call
+Auto-Match Controls,Apply Matches Button,N/A,N/A,boolean,None,None,true,Triggers actual matching API call
+Reconciliation Tools,Auto-Matching Description,Static,"Automatically match bank transactions to expenses based on amount, date, and merchant.",string,None,None,true,Static help text
+Reconciliation Tools,Bulk Import Description,Static,"Import transaction data from your bank statements via CSV.",string,None,None,true,Static help text
+Connect Modal,Account Name Input,new_account_form,name,string,trim(),length: 1-100,true,Required field validation
+Connect Modal,Account Type Select,new_account_form,account_type,enum,validateEnum(),validAccountType(),true,Required dropdown selection
+Connect Modal,Institution Name Input,new_account_form,institution_name,string,trim(),length: 1-100,true,Required field validation
+Connect Modal,Account Number Input,new_account_form,account_number,string,maskAccountNumber(),length <= 50,false,Optional, last 4 digits stored
+Import Modal,CSV File Input,import_form,file,file,validateCSV(),isValidCSVFile(),true,Client-side file validation
+Import Modal,Account Link Select,import_form,bank_account_id,varchar(255),None,validAccountId(),false,Optional account association
+Loading State,Loading Overlay,N/A,N/A,boolean,None,None,false,Full-screen loading during API calls
+Empty State,Empty Accounts Message,Static,"No Bank Accounts Connected",string,None,None,true,Shown when accounts.length === 0
+Empty State,Empty Description,Static,"Connect your bank accounts to start reconciling transactions automatically",string,None,None,true,Helpful guidance text
+Empty State,CTA Button Text,Static,"Connect Your First Account",string,None,None,true,Action button text
+Toast Messages,Success Message,API Response,message,string,None,None,true,API success feedback
+Toast Messages,Error Message,API Response,error,string,None,None,true,API error feedback
+Tab Navigation,Active Tab State,UI State,activeTab,string,validateTab(),validTabValue(),true,Controls content display
+Pagination,Missing Feature,N/A,N/A,boolean,None,None,false,Not implemented in current UI
+Search/Filter,Missing Feature,N/A,N/A,boolean,None,None,false,Not implemented in current UI
+Export Functionality,Missing Feature,N/A,N/A,boolean,None,None,false,Not implemented in current UI
+Bulk Selection,Missing Feature,N/A,N/A,boolean,None,None,false,Not implemented in current UI
+Manual Matching UI,bank_transactions,status + expenses,enum + object,conditionalModal(),None,false,Placeholder "coming soon" implementation
+Real-time Updates,Missing Feature,N/A,N/A,boolean,None,None,false,No WebSocket or polling
+Transaction Confidence,bank_transactions,confidence,decimal,formatConfidence(),range: 0-1,false,Not displayed in current UI
+Match History,reconciliation_matches,N/A,object,None,None,false,No UI for viewing match history
+Rule Management,auto_match_rules,N/A,object,None,None,false,No UI for managing auto-match rules
+Advanced Filtering,Missing Feature,N/A,N/A,boolean,None,None,false,Limited to basic status filtering
+Column Sorting,Missing Feature,N/A,N/A,boolean,None,None,false,No sortable table columns
+Data Refresh,Manual Refresh Button,N/A,N/A,boolean,None,None,false,No manual refresh controls
+Offline Support,Missing Feature,N/A,N/A,boolean,None,None,false,No service worker implementation
+Progressive Loading,Missing Feature,N/A,N/A,boolean,None,None,false,No skeleton or progressive loading
+Error Boundaries,Missing Feature,N/A,N/A,boolean,None,None,false,No error boundary components
+Accessibility,ARIA Labels,N/A,N/A,boolean,None,None,false,Limited accessibility features
+Screen Reader,Table Headers,N/A,N/A,boolean,None,None,false,Basic table structure only
+Keyboard Navigation,Focus Management,N/A,N/A,boolean,None,None,false,Basic keyboard support
+Theme Support,Dark Mode,N/A,N/A,boolean,None,None,true,Dark theme classes implemented
+Responsive Design,Breakpoint Handling,N/A,N/A,boolean,None,None,true,Responsive grid layouts
+Performance,Memoization,N/A,N/A,boolean,None,None,false,No React.memo usage
+Caching,Data Caching,N/A,N/A,boolean,None,None,false,No client-side data caching
+Optimistic Updates,Missing Feature,N/A,N/A,boolean,None,None,false,No optimistic UI updates
+Undo/Redo,Missing Feature,N/A,N/A,boolean,None,None,false,No undo functionality
+Audit Trail,UI Audit View,reconciliation_matches,N/A,object,None,None,false,No audit trail UI
+Match Reason,reconciliation_matches,match_reason,text,None,None,false,Not displayed in UI
+Match User,reconciliation_matches,matched_by,varchar,None,None,false,Not displayed in UI
+Match Timestamp,reconciliation_matches,matched_at,timestamp,None,None,false,Not displayed in UI
+Bank Account ID,bank_transactions,bank_account_id,varchar,None,isValidUUID(),false,Used for account linking
+Expense ID,bank_transactions,matched_expense_id,varchar,None,isValidUUID(),false,Null for unreconciled transactions
+Company ID,bank_accounts + bank_transactions,company_id,varchar,None,isValidUUID(),true,Tenant isolation, not displayed
+Created At,bank_accounts + bank_transactions,created_at,timestamp,None,None,true,Audit field, not displayed
+Updated At,bank_transactions,updated_at,timestamp,None,None,true,Audit field, not displayed
+Imported At,bank_transactions,imported_at,timestamp,None,None,true,Import timestamp, not displayed
+Currency Codes,bank_transactions,currency,varchar(3),None,validCurrencyCode(),true,ISO 4217 currency codes
+Amount Formatting,bank_transactions,amount,decimal,toLocaleString(),isValidNumber(),true,Locale-specific number formatting
+Date Formatting,bank_transactions,date,date,toLocaleDateString(),isValidDate(),true,Locale-specific date formatting
+Status Colors,bank_transactions,status,enum,colorMapping(),None,true,Status-based color schemes
+Badge Variants,bank_transactions,status,enum,variantMapping(),None,true,Status-specific badge styles
+Modal Validation,Form Fields,various,string,number,real-time validation,None,true,Form validation with error states
+File Validation,CSV Upload,import_form,file,file,extension + size validation,None,true,Client-side file type checking
+API Error Handling,Toast Messages,API Response,various,string,None,None,true,User-friendly error messages
+Loading States,Button States,N/A,N/A,boolean,None,None,false,No loading button states
+Progress Indicators,Missing Feature,N/A,N/A,boolean,None,None,false,No progress bars
+Confirmation Dialogs,Missing Feature,N/A,N/A,boolean,None,None,false,No confirmation for destructive actions
+Data Export,Missing Feature,N/A,N/A,boolean,None,None,false,No export functionality
+Advanced Search,Missing Feature,N/A,N/A,boolean,None,None,false,No search functionality
+Filter Persistence,Missing Feature,N/A,N/A,boolean,None,None,false,No filter state persistence
+URL State,Missing Feature,N/A,N/A,boolean,None,None,false,No URL-based state management
+Deep Linking,Missing Feature,N/A,N/A,boolean,None,None,false,No deep linking support
+Browser History,Missing Feature,N/A,N/A,boolean,None,None,false,No history state management
+Print Support,Missing Feature,N/A,N/A,boolean,None,None,false,No print-friendly views
+Mobile Gestures,Missing Feature,N/A,N/A,boolean,None,None,false,No touch gesture support
+PWA Features,Missing Feature,N/A,N/A,boolean,None,None,false,No PWA capabilities
+Push Notifications,Missing Feature,N/A,N/A,boolean,None,None,false,No notification system
+Background Sync,Missing Feature,N/A,N/A,boolean,None,None,false,No background synchronization
+Conflict Resolution,Missing Feature,N/A,N/A,boolean,None,None,false,No conflict resolution UI
+Version Control,Missing Feature,N/A,N/A,boolean,None,None,false,No data versioning
+Data Archiving,Missing Feature,N/A,N/A,boolean,None,None,false,No archiving functionality
+Backup Restore,Missing Feature,N/A,N/A,boolean,None,None,false,No backup/restore UI
+Multi-language,Missing Feature,N/A,N/A,boolean,None,None,false,No internationalization
+Timezone Handling,bank_transactions,date,timestamp,localTimezone(),None,true,Dates displayed in local timezone
+Currency Conversion,Missing Feature,N/A,N/A,boolean,None,None,false,No multi-currency conversion
+Exchange Rates,Missing Feature,N/A,N/A,boolean,None,None,false,No exchange rate handling
+Tax Calculations,Missing Feature,N/A,N/A,boolean,None,None,false,No tax calculation features
+Recurring Detection,Missing Feature,N/A,N/A,boolean,None,None,false,No recurring transaction detection
+Anomaly Detection,Missing Feature,N/A,N/A,boolean,None,None,false,No fraud/anomaly detection
+Category Learning,Missing Feature,N/A,N/A,boolean,None,None,false,No ML-based categorization
+Merchant Matching,Missing Feature,N/A,N/A,boolean,None,None,false,Limited merchant name matching
+Duplicate Detection,Missing Feature,N/A,N/A,boolean,None,None,false,No duplicate transaction detection
+Data Quality,Missing Feature,N/A,N/A,boolean,None,None,false,No data quality scoring
+Validation Rules,bank_accounts + bank_transactions,various,various,business rules,None,true,Basic data validation only
+Business Logic,UI Behavior,various,various,conditional logic,None,true,Status-based UI changes
+Workflow Support,Missing Feature,N/A,N/A,boolean,None,None,false,No approval workflows
+Approval Chains,Missing Feature,N/A,N/A,boolean,None,None,false,No multi-user approval
+Delegation,Missing Feature,N/A,N/A,boolean,None,None,false,No task delegation
+Escalation,Missing Feature,N/A,N/A,boolean,None,None,false,No escalation workflows
+SLA Tracking,Missing Feature,N/A,N/A,boolean,None,None,false,No SLA monitoring
+Performance Metrics,Missing Feature,N/A,N/A,boolean,None,None,false,No performance dashboards
+Compliance Reporting,Missing Feature,N/A,N/A,boolean,None,None,false,No compliance reports
+Regulatory Filing,Missing Feature,N/A,N/A,boolean,None,None,false,No regulatory filing support
+Audit Reports,Missing Feature,N/A,N/A,boolean,None,None,false,No audit report generation
+Risk Assessment,Missing Feature,N/A,N/A,boolean,None,None,false,No risk scoring
+Fraud Detection,Missing Feature,N/A,N/A,boolean,None,None,false,No fraud detection algorithms
+Security Monitoring,Missing Feature,N/A,N/A,boolean,None,None,false,No security event monitoring
+Access Logging,bank_transactions + reconciliation_matches,various,timestamp,None,None,true,Database-level audit logging
+Change Tracking,reconciliation_matches,various,timestamp,None,None,true,Match history tracking
+Version History,Missing Feature,N/A,N/A,boolean,None,None,false,No data version history
+Rollback Support,Missing Feature,N/A,N/A,boolean,None,None,false,No transaction rollback UI
+Data Recovery,Missing Feature,N/A,N/A,boolean,None,None,false,No data recovery features
+Backup Verification,Missing Feature,N/A,N/A,boolean,None,None,false,No backup integrity checking
+Disaster Recovery,Missing Feature,N/A,N/A,boolean,None,None,false,No DR testing tools
+Business Continuity,Missing Feature,N/A,N/A,boolean,None,None,false,No BCP features

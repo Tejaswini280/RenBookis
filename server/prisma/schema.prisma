@@ -1,0 +1,2757 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Connection pooling is configured via DATABASE_URL parameters:
+  // ?connection_limit=20&pool_timeout=60&connect_timeout=60
+  // These are set automatically based on environment configuration
+}
+
+model Company {
+  id                   String                 @id @default(cuid())
+  name                 String
+  domain               String?                // Add domain field for seeding
+  taxId                String?
+  address              String?
+  createdAt            DateTime               @default(now())
+  autoApproveUnder     Boolean                @default(false)
+  // Monetary threshold for auto-approval (fix for FE mapping mismatch)
+  autoApproveThreshold Decimal?               @db.Decimal(12, 2)
+  currency             String                 @default("USD")
+  fiscalYearStart      String                 @default("January")
+  foundedYear          Int?
+  industry             String?
+  requireApproval      Boolean                @default(true)
+  requireReceipts      Boolean                @default(true)
+  timezone             String                 @default("America/Los_Angeles")
+  rbac                 Json?
+  security             Json?
+  anomalyAlerts        AnomalyAlert[]
+  bankRules            BankRule[]
+  bankTransactions     BankTransaction[]
+  bankAccounts         BankAccount[]        @relation("CompanyBankAccounts")
+  billPayments         BillPayment[]
+  integrations         Integration[]
+  thirdPartyIntegrations ThirdPartyIntegration[]
+  bills                Bill[]
+  budgets              Budget[]
+  categories           Category[]
+  clients              Client[]
+  departments          Department[]
+  employees            Employee[]
+  EmployeeEducation    EmployeeEducation[]
+  EmployeeHobby        EmployeeHobby[]
+  EmployeeProfessional EmployeeProfessional[]
+  employeeResumes      EmployeeResume[]
+  expenses             Expense[]
+  files                File[]
+  invoices             Invoice[]
+  leaveRequests        LeaveRequest[]
+  payrolls             Payroll[]
+  permissions          Permission[]
+  permissionAudits     PermissionAudit[]
+  auditLogs            AuditLog[]
+  projects             Project[]
+  projectDocuments     ProjectDocument[]
+  projectTemplates     ProjectTemplate[]
+  rateCards            RateCard[]
+  recurringExpenses    RecurringExpense[]
+  rbacRoles            RBACRole[]
+  teams                Team[]
+  timeEntries          TimeEntry[]
+  timeSuggestions      TimeSuggestion[]
+  users                User[]
+  vendors              Vendor[]
+  reportConfigurations ReportConfiguration[]
+  scheduledReports     ScheduledReport[]
+  notifications        Notification[]
+  notificationTemplates NotificationTemplate[]
+  notificationPreferences NotificationPreference[]
+  subscriptions           Subscription[]
+  aiCategorizationFeedbacks AICategorizationFeedback[]
+  aiCategorizationLogs      AICategorizationLog[]
+
+  companyRelationships CompanyRelationship[] @relation("CompanyRelationships")
+  relatedRelationships CompanyRelationship[] @relation("RelatedCompanyRelationships")
+  sharedResources      SharedResource[] @relation("SharedResourceOwner")
+  receivedResources    SharedResource[]      @relation("SharedResourceRecipient")
+  outgoingTransactions InterCompanyTransaction[] @relation("TransactionFrom")
+  incomingTransactions InterCompanyTransaction[] @relation("TransactionTo")
+  companyHierarchies   CompanyHierarchy[] @relation("HierarchyCompany")
+  userSessions         UserSession[]
+  benefitPlans         BenefitPlan[]
+  employeeTimelines    EmployeeTimeline[]
+
+  // Phase 4: Enterprise Integration Relations
+  predictiveModels     PredictiveModel[]
+  customDashboards     CustomDashboard[]
+  complianceRules      ComplianceRule[]
+
+
+  // Globalization Relations
+  countryConfig        CountryConfig?     @relation(fields: [countryId], references: [id])
+  countryId            String?
+  companyCountries     CompanyCountry[]
+
+  @@index([name])
+  @@index([domain])
+  @@index([taxId])
+  @@index([createdAt])
+  @@index([industry])
+  @@index([foundedYear])
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String            @unique
+  name             String
+  password         String
+  roleId           String?
+  avatar           String?
+  companyId        String
+  createdAt        DateTime          @default(now())
+  mfaEnabled       Boolean           @default(false)
+  mfaSecret        String?
+  permissionAudits PermissionAudit[]
+  userRoles        UserRole[]
+  auditLogs        AuditLog[]
+  role              RBACRole?         @relation(fields: [roleId], references: [id])
+  company           Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  // New: Link to employee profile (optional - not all users are employees)
+  employeeId       String?           @unique
+  employee         Employee?         @relation(fields: [employeeId], references: [id])
+
+  // Superadmin fields
+  isSuperAdmin     Boolean           @default(false)
+  superAdminPermissions SuperAdminPermission[]
+
+  // Notification relations
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+
+  // Employee timeline relations
+  employeeTimelineEvents  EmployeeTimeline[]  @relation("TimelineCreatedBy")
+
+  // AI categorization relations
+  aiCategorizationFeedbacks AICategorizationFeedback[]
+  aiCategorizationLogs      AICategorizationLog[]
+
+  // AI-powered feature relations
+  securityEvents       SecurityEvent[]
+  securityProfile      SecurityProfile?
+  churnPredictions     ChurnPrediction[]
+  userRiskProfile      UserRiskProfile?
+
+  // GDPR consent relations
+  userConsents UserConsent[]
+
+  @@index([companyId])
+  @@index([email])
+  @@index([roleId])
+  @@index([createdAt])
+  @@index([employeeId])
+  @@index([companyId, createdAt])
+  @@index([companyId, roleId])
+  @@index([mfaEnabled])
+  @@index([companyId, mfaEnabled])
+  @@index([isSuperAdmin])
+
+  // Work tracking relations
+  userSessions UserSession[]
+}
+
+model UserSession {
+  id          String   @id @default(cuid())
+  userId      String
+  companyId   String
+  loginTime   DateTime @default(now())
+  logoutTime  DateTime?
+  ipAddress   String?
+  userAgent   String?
+  geoLocation Json?    // {country, city, region, timezone, latitude?, longitude?} - encrypted
+  endGeoLocation Json? // {country, city, region, timezone, latitude?, longitude?} - captured on logout - encrypted
+  deviceInfo  Json?    // {browser, os, device, screenResolution, userAgent} - encrypted
+  duration    Int?     // Total session duration in minutes
+  activeDuration Int?  // Actual active work time in minutes (vs idle time)
+  distanceKm  Decimal? @db.Decimal(8, 3) // Distance between start and end locations in km
+  isActive    Boolean  @default(true)
+  correctedBy String?  // User ID who corrected this session (admin only)
+  correctionReason String? // Reason for correction
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loginTime])
+  @@index([companyId])
+  @@index([isActive])
+  @@index([loginTime])
+}
+
+model UserConsent {
+  id          String   @id @default(cuid())
+  userId      String
+  consentType String   // 'geo_location', 'device_tracking', 'data_processing'
+  consented   Boolean  @default(false)
+  consentedAt DateTime?
+  revokedAt   DateTime?
+  consentVersion String // Version of consent text
+  ipAddress   String?
+  userAgent   String?
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, consentType])
+  @@index([userId])
+  @@index([consentType])
+  @@index([consented])
+}
+
+model Expense {
+  id            String         @id @default(cuid())
+  amount        Decimal        @db.Decimal(12, 2)
+  category      String
+  subcategory   String?
+  description   String
+  date          DateTime
+  merchant      String?
+  status        ExpenseStatus  @default(Draft)
+  receiptUrl    String?
+  employeeId    String
+  employeeName  String
+  paymentMethod String?
+  notes         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  companyId     String
+  amountBase    Decimal        @db.Decimal(12, 2)
+  currency      String         @default("USD")
+  fxRate        Decimal        @default(1) @db.Decimal(12, 6)
+  projectId     String?
+  budgetId      String?
+
+  // OCR-related fields
+  ocrData       Json?
+  ocrConfidence Json?
+  processedAt   DateTime?
+
+  anomalyAlerts AnomalyAlert[]
+  budget        Budget?        @relation(fields: [budgetId], references: [id], onDelete: SetNull)
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee      Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project       Project?       @relation(fields: [projectId], references: [id])
+
+  // AI categorization relations
+  aiCategorizationLogs AICategorizationLog[]
+
+  // Bank reconciliation relations
+  matchedBankTransactions BankTransaction[]
+
+  @@index([companyId])
+  @@index([companyId, date])
+  @@index([companyId, status])
+  @@index([companyId, employeeId])
+  @@index([companyId, category])
+  @@index([projectId])
+  @@index([employeeId])
+  @@index([date])
+  @@index([status])
+  @@index([createdAt])
+  @@index([companyId, employeeId, date])
+  @@index([companyId, category, status])
+  @@index([companyId, projectId])
+  @@index([amount])
+  @@index([companyId, amount])
+  @@index([companyId, status, date])
+  @@index([companyId, employeeId, status])
+  @@index([companyId, category, date])
+  @@index([companyId, projectId, status])
+  @@index([companyId, createdAt, status])
+}
+
+model RecurringExpense {
+  id          String   @id @default(cuid())
+  amount      Decimal  @db.Decimal(12, 2)
+  currency    String   @default("USD")
+  fxRate      Decimal  @default(1) @db.Decimal(12, 6)
+  category    String
+  description String
+  cadence     String
+  nextRunDate DateTime
+  companyId   String
+  createdAt   DateTime @default(now())
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([companyId, nextRunDate])
+  @@index([companyId, category])
+  @@index([nextRunDate])
+  @@index([createdAt])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  budgetLimit Decimal? @db.Decimal(12, 2)
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  budgets     Budget[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([companyId, type])
+  @@index([name])
+}
+
+model Budget {
+  id            String   @id @default(cuid())
+  name          String
+  budgetedAmount Decimal  @db.Decimal(12, 2)
+  spentAmount   Decimal  @db.Decimal(12, 2) @default(0)
+  categoryId    String?
+  projectId     String?
+  period        String   // 'monthly', 'quarterly', 'yearly'
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean  @default(true)
+  companyId     String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  project       Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  expenses      Expense[]
+
+  @@index([companyId])
+  @@index([companyId, categoryId])
+  @@index([companyId, projectId])
+  @@index([companyId, period])
+  @@index([companyId, startDate, endDate])
+  @@index([isActive])
+}
+
+model Client {
+  id           String    @id @default(cuid())
+  name         String
+  email        String
+  phone        String?
+  address      String?
+  taxId        String?
+  paymentTerms Int
+  status       String
+  totalBilled  Decimal   @db.Decimal(12, 2)
+  totalPaid    Decimal   @db.Decimal(12, 2)
+  createdAt    DateTime  @default(now())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoices     Invoice[]
+  projects     Project[]
+
+  @@unique([companyId, email])
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([companyId, name])
+  @@index([email])
+  @@index([createdAt])
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  description String
+  quantity    Int
+  rate        Decimal @db.Decimal(12, 2)
+  amount      Decimal @db.Decimal(12, 2)
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([amount])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String
+  clientId      String
+  issueDate     DateTime
+  dueDate       DateTime
+  subtotal      Decimal       @db.Decimal(12, 2)
+  taxRate       Decimal       @db.Decimal(5, 2)
+  taxAmount     Decimal       @db.Decimal(12, 2)
+  total         Decimal       @db.Decimal(12, 2)
+  status        String
+  paymentMethod String?
+  paidDate      DateTime?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  companyId     String
+  client        Client        @relation(fields: [clientId], references: [id])
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items         InvoiceItem[]
+
+  @@unique([companyId, invoiceNumber])
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([companyId, dueDate])
+  @@index([clientId])
+  @@index([companyId, issueDate])
+  @@index([status])
+  @@index([dueDate])
+  @@index([createdAt])
+  @@index([companyId, clientId])
+  @@index([companyId, status, dueDate])
+  @@index([companyId, clientId, status])
+  @@index([invoiceNumber])
+  @@index([companyId, invoiceNumber])
+  @@index([total])
+  @@index([companyId, total])
+  @@index([companyId, issueDate, dueDate])
+  @@index([companyId, status, dueDate], map: "Invoice_company_status_dueDate_idx")
+  @@index([companyId, clientId, issueDate], map: "Invoice_company_client_issueDate_idx")
+  @@index([companyId, total, status], map: "Invoice_company_total_status_idx")
+  @@index([companyId, createdAt, status], map: "Invoice_company_created_status_idx")
+}
+
+model Vendor {
+  id              String      @id @default(cuid())
+  name            String
+  email           String
+  phone           String?
+  address         String?
+  taxId           String?
+  website         String?     // Add website field for seeding
+  paymentTerms    Int         @default(30) // days
+  status          String      @default("Active")
+  services        String[]    // Array of services provided
+  payoutTerms     String?
+  bankDetails     String?     // Encrypted banking information
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  companyId       String
+  company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bills           Bill[]
+  billPayments    BillPayment[] // Payments made to this vendor
+
+  @@unique([companyId, email])
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([companyId, name])
+  @@index([email])
+  @@index([website])
+  @@index([createdAt])
+}
+
+model Bill {
+  id              String      @id @default(cuid())
+  billNumber      String
+  vendorId        String
+  vendor          Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  issueDate       DateTime    @default(now())
+  dueDate         DateTime
+  subtotal        Decimal     @db.Decimal(12, 2)
+  taxRate         Decimal     @db.Decimal(5, 2) @default(0)
+  taxAmount       Decimal     @db.Decimal(12, 2) @default(0)
+  total           Decimal     @db.Decimal(12, 2)
+  description     String
+  category        String
+  status          String      @default("Draft") // Draft, Sent, Approved, Paid, Overdue, Cancelled
+  notes           String?
+  items           Json?       // Array of line items
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  createdBy       String
+  companyId       String
+  company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  payments        BillPayment[]
+
+  @@unique([companyId, billNumber])
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([companyId, dueDate])
+  @@index([companyId, vendorId])
+  @@index([companyId, category])
+  @@index([vendorId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([createdAt])
+  @@index([companyId, billNumber])
+  @@index([companyId, status, dueDate])
+}
+
+model BillPayment {
+  id            String    @id @default(cuid())
+  billId        String
+  bill          Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  vendorId      String    // For quick access without joining through bill
+  vendor        Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  amount        Decimal   @db.Decimal(12, 2)
+  paymentDate   DateTime  @default(now())
+  paymentMethod String    // Check, Wire Transfer, ACH, Credit Card, Cash, Other
+  reference     String?   // Check number, transaction ID, etc.
+  notes         String?
+  createdAt     DateTime  @default(now())
+  createdBy     String
+  companyId     String
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([companyId, billId])
+  @@index([companyId, paymentDate])
+  @@index([companyId, paymentMethod])
+  @@index([companyId, vendorId])
+  @@index([billId])
+  @@index([vendorId])
+  @@index([paymentDate])
+  @@index([createdAt])
+}
+
+model Employee {
+  id                           String                 @id @default(cuid())
+  name                         String
+  email                        String
+  roleId                       String?
+  department                   String
+  position                     String
+  salary                       Decimal                @db.Decimal(12, 2)
+  hireDate                     DateTime
+  status                       String
+  avatar                       String?
+  phone                        String?
+  address                      String?
+  companyId                    String
+  createdAt                    DateTime               @default(now())
+  managerId                    String?
+  performanceReviews           Json?
+  city                         String?
+  country                      String?
+  dateOfBirth                  DateTime?
+  emergencyContactAddress      String?
+  emergencyContactEmail        String?
+  emergencyContactName         String?
+  emergencyContactPhone        String?
+  emergencyContactRelationship String?
+  healthInsurance              Boolean                @default(false)
+  maritalStatus                String?
+  nationality                  String?
+  paidTimeOff                  Int                    @default(0)
+  retirement401k               Boolean                @default(false)
+  state                        String?
+  zipCode                      String?
+  company                      Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manager                      Employee?              @relation("EmployeeHierarchy", fields: [managerId], references: [id])
+  directReports                Employee[]             @relation("EmployeeHierarchy")
+  education                    EmployeeEducation[]
+  hobbies                      EmployeeHobby[]
+  professional                 EmployeeProfessional[]
+  resumes                      EmployeeResume[]
+  expenses                     Expense[]
+  leaveRequests                LeaveRequest[]
+  payrolls                     Payroll[]
+  directDepositAccounts        BankAccount[]        @relation("EmployeeDirectDepositAccounts")
+  managedProjects              Project[]
+  projectAssignments           ProjectAssignment[]
+  assignedTasks                ProjectTask[]      @relation("TaskAssignee")
+  assignedTasksBy              ProjectTask[]      @relation("TaskAssigner")
+  timeEntries                  TimeEntry[]
+  timeSuggestions              TimeSuggestion[]
+
+  // Benefits Relations
+  benefits                     EmployeeBenefit[]
+
+  // Timeline Relations
+  timelineEvents               EmployeeTimeline[]
+
+  // RBAC Relations
+  departmentId                 String?
+  teamId                       String?
+  departmentEntity             Department?            @relation(fields: [departmentId], references: [id])
+  teamEntity                   Team?                  @relation(fields: [teamId], references: [id])
+  managedDepartments           Department[]           @relation("DepartmentManager")
+  ledTeams                     Team[]                 @relation("TeamLeader")
+  role                         RBACRole?              @relation(fields: [roleId], references: [id])
+
+  // New: Link to user account (optional - not all employees have user accounts)
+  user                         User?
+
+  @@unique([companyId, email])
+  @@index([companyId])
+  @@index([companyId, departmentId])
+  @@index([companyId, roleId], map: "Employee_company_role_idx")
+  @@index([companyId, status])
+  @@index([managerId])
+  @@index([email])
+  @@index([status])
+  @@index([hireDate])
+  @@index([createdAt])
+  @@index([companyId, name], map: "Employee_company_name_idx")
+  @@index([companyId, position], map: "Employee_company_position_idx")
+  @@index([companyId, department, status], map: "Employee_company_dept_status_idx")
+  @@index([companyId, hireDate, status], map: "Employee_company_hire_status_idx")
+  @@index([companyId, managerId], map: "Employee_company_manager_idx")
+  @@index([emergencyContactName])
+  @@index([healthInsurance])
+  @@index([dateOfBirth])
+  @@index([maritalStatus])
+  @@index([city])
+  @@index([state])
+  @@index([departmentId])
+  @@index([teamId])
+  @@index([companyId, hireDate], map: "Employee_company_hireDate_idx")
+  @@index([name])
+  @@index([companyId, email])
+  @@index([companyId, status, hireDate])
+  @@index([companyId, roleId], map: "Employee_company_role_status_idx")
+  @@index([companyId, departmentId, teamId])
+}
+
+model EmployeeResume {
+  id          String   @id @default(cuid())
+  employeeId  String
+  fileName    String
+  fileUrl     String
+  fileSize    Int?
+  contentType String?
+  uploadedAt  DateTime @default(now())
+  version     Int      @default(1)
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([uploadedAt])
+}
+
+model ProjectDocument {
+  id           String   @id @default(cuid())
+  projectId    String
+  fileName     String
+  fileUrl      String
+  documentType String
+  fileSize     Int?
+  contentType  String?
+  uploadedAt   DateTime @default(now())
+  version      Int      @default(1)
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([companyId])
+  @@index([documentType])
+  @@index([uploadedAt])
+}
+
+model LeaveRequest {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employeeName String
+  type         String
+  startDate    DateTime
+  endDate      DateTime
+  days         Int
+  reason       String
+  status       String   @default("Pending")
+  approvedBy   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, startDate])
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([status])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([createdAt])
+  @@index([companyId, employeeId])
+  @@index([companyId, status])
+  @@index([companyId, startDate])
+  @@index([companyId, employeeId, status])
+  @@index([companyId, startDate, endDate])
+  @@index([type])
+  @@index([companyId, type])
+  @@index([companyId, employeeId, startDate])
+}
+
+model Payroll {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employeeName String
+  period       String
+  grossPay     Decimal  @db.Decimal(12, 2)
+  taxes        Decimal  @db.Decimal(12, 2)
+  insurance    Decimal  @db.Decimal(12, 2)
+  retirement   Decimal  @db.Decimal(12, 2)
+  other        Decimal  @db.Decimal(12, 2)
+  netPay       Decimal  @db.Decimal(12, 2)
+  status       String   @default("Pending")
+  payDate      DateTime
+  createdAt    DateTime @default(now())
+  companyId    String
+
+  // Direct deposit account used for this payroll
+  bankAccountId          String?
+  bankAccount            BankAccount?        @relation("PayrollBankAccount", fields: [bankAccountId], references: [id])
+
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, period])
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([period])
+  @@index([payDate])
+  @@index([status])
+  @@index([createdAt])
+  @@index([bankAccountId])
+}
+
+model EmployeeEducation {
+  id          String    @id @default(cuid())
+  employeeId  String
+  institution String
+  degree      String
+  field       String
+  startDate   DateTime
+  endDate     DateTime?
+  gpa         String?
+  honors      String?
+  description String?
+  companyId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([institution])
+  @@index([degree])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([createdAt])
+}
+
+model EmployeeProfessional {
+  id           String    @id @default(cuid())
+  employeeId   String
+  companyName  String
+  position     String
+  startDate    DateTime
+  endDate      DateTime?
+  description  String
+  achievements String[]
+  skills       String[]
+  companyId    String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([position])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([createdAt])
+}
+
+model EmployeeHobby {
+  id          String   @id @default(cuid())
+  employeeId  String
+  name        String
+  category    String
+  description String?
+  skillLevel  String
+  companyId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([category])
+  @@index([skillLevel])
+  @@index([createdAt])
+}
+
+model BankTransaction {
+  id               String         @id @default(cuid())
+  companyId        String
+  bankAccountId    String?
+  transactionId    String?        // External transaction ID
+  date             DateTime
+  description      String
+  amount           Decimal        @db.Decimal(12, 2)
+  currency         String         @default("USD")
+  merchant         String?
+  category         String?        // Bank-provided category
+  account          String?
+  status           BankTxnStatus  @default(Unreconciled)
+  matchedExpenseId String?
+  confidence       Decimal?       @db.Decimal(5, 4) // Auto-match confidence 0-1
+  notes            String?
+  location         Json?          // Geographic location data
+  tags             String[]       // Custom tags
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  // Relations
+  company          Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bankAccount      BankAccount?    @relation(fields: [bankAccountId], references: [id])
+  matchedExpense   Expense?        @relation(fields: [matchedExpenseId], references: [id])
+
+  @@index([companyId])
+  @@index([companyId, date])
+  @@index([companyId, status])
+  @@index([bankAccountId])
+  @@index([transactionId])
+  @@index([matchedExpenseId])
+  @@index([companyId, status, date])
+}
+
+enum BankTxnStatus {
+  Unreconciled
+  Matched
+  PartiallyMatched
+  Discrepancy
+  Cleared
+  Voided
+}
+
+// Third-party integrations models
+model ThirdPartyIntegration {
+  id                String            @id @default(cuid())
+  companyId         String
+  provider          IntegrationProvider
+  name              String            // User-friendly name
+  status            IntegrationStatus @default(Disconnected)
+  config            Json?             // Provider-specific configuration
+  credentials       Json?             // Encrypted credentials/tokens
+  lastSyncAt        DateTime?
+  syncFrequency     Int               @default(3600000) // 1 hour in milliseconds
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  // Relations
+  company           Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  syncLogs          ThirdPartyIntegrationLog[]
+
+  @@index([companyId])
+  @@index([companyId, provider])
+  @@index([status])
+}
+
+model ThirdPartyIntegrationLog {
+  id              String            @id @default(cuid())
+  integrationId   String
+  operation       String            // sync, import, export, etc.
+  status          SyncStatus        @default(Pending)
+  recordsProcessed Int              @default(0)
+  recordsFailed   Int               @default(0)
+  errorMessage    String?
+  metadata        Json?             // Additional operation data
+  startedAt       DateTime          @default(now())
+  completedAt     DateTime?
+
+  // Relations
+  integration     ThirdPartyIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([integrationId])
+  @@index([status])
+  @@index([startedAt])
+}
+
+enum IntegrationProvider {
+  QuickBooks
+  Xero
+  Stripe
+  PayPal
+  Square
+  FreshBooks
+  Wave
+  ZohoBooks
+  Sage
+  NetSuite
+}
+
+enum IntegrationStatus {
+  Disconnected
+  Connecting
+  Connected
+  Error
+  Syncing
+}
+
+enum SyncStatus {
+  Pending
+  Running
+  Completed
+  Failed
+  PartiallyFailed
+}
+
+model BankRule {
+  id        String   @id @default(cuid())
+  companyId String
+  priority  Int      @default(100)
+  matchText String
+  category  String?
+  projectId String?
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([companyId, priority])
+}
+
+model File {
+  id          String    @id @default(cuid())
+  name        String
+  url         String
+  contentType String?
+  uploadedAt  DateTime  @default(now())
+  deletedAt   DateTime?
+  version     Int       @default(1)
+  ownerId     String?
+  entityType  String?
+  entityId    String?
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([companyId, entityType, entityId])
+  @@index([uploadedAt])
+}
+
+model Project {
+  id          String              @id @default(cuid())
+  name        String
+  description String?
+  startDate   DateTime
+  endDate     DateTime?
+  status      String              @default("Active")
+  budget      Decimal?            @db.Decimal(12, 2)
+  clientId    String?
+  managerId   String?
+  companyId   String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  expenses    Expense[]
+  budgets     Budget[]
+  client      Client?             @relation(fields: [clientId], references: [id])
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manager     Employee?           @relation(fields: [managerId], references: [id])
+  assignments ProjectAssignment[]
+  documents   ProjectDocument[]
+  timeEntries TimeEntry[]
+
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([companyId, startDate])
+  @@index([clientId])
+  @@index([managerId])
+  @@index([status])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([createdAt])
+  @@index([companyId, managerId])
+  @@index([companyId, clientId])
+  @@index([companyId, status, startDate])
+  @@index([companyId, managerId, status])
+  @@index([name])
+  @@index([companyId, name])
+  @@index([companyId, endDate])
+  @@index([companyId, startDate, endDate])
+
+  // Phase 3: Advanced Workflows Relations
+  templateId    String?
+  template      ProjectTemplate?  @relation(fields: [templateId], references: [id])
+  tasks         ProjectTask[]
+  workflowRules WorkflowRule[]
+}
+
+model ProjectTemplate {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  category    String?       // e.g., "Software Development", "Marketing", "Construction"
+  industry    String?       // e.g., "Technology", "Healthcare", "Finance"
+  complexity  String        @default("medium") // "low", "medium", "high"
+  estimatedDuration Int?    // in weeks
+  estimatedBudget   Decimal? @db.Decimal(12, 2)
+  isPublic   Boolean       @default(false) // company-wide vs user-created
+  companyId  String
+  createdBy  String        // user ID
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  // Template content
+  phases     TemplatePhase[]
+  milestones TemplateMilestone[]
+  tasks      TemplateTask[]
+  roles      TemplateRole[]
+
+  // Relations
+  company    Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projects   Project[]
+
+  @@index([companyId])
+  @@index([category])
+  @@index([industry])
+  @@index([isPublic])
+  @@index([createdBy])
+  @@index([companyId, category])
+  @@index([companyId, isPublic])
+}
+
+model TemplatePhase {
+  id          String   @id @default(cuid())
+  templateId  String
+  name        String
+  description String?
+  order       Int      @default(0)
+  duration    Int      // in days
+  color       String?  @default("#3B82F6") // hex color for UI
+  createdAt   DateTime @default(now())
+
+  template    ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tasks       TemplateTask[]
+  milestones  TemplateMilestone[]
+
+  @@index([templateId])
+  @@index([templateId, order])
+}
+
+model TemplateMilestone {
+  id          String   @id @default(cuid())
+  templateId  String
+  name        String
+  description String?
+  phaseId     String?
+  dueOffset   Int      // days from project start
+  criteria    String?  // success criteria
+  priority    String   @default("medium") // "low", "medium", "high", "critical"
+  createdAt   DateTime @default(now())
+
+  template    ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  phase       TemplatePhase?   @relation(fields: [phaseId], references: [id])
+
+  @@index([templateId])
+  @@index([phaseId])
+}
+
+model TemplateTask {
+  id          String   @id @default(cuid())
+  templateId  String
+  phaseId     String?
+  name        String
+  description String?
+  order       Int      @default(0)
+  duration    Int      // in hours
+  priority    String   @default("medium") // "low", "medium", "high", "critical"
+  category    String?  // e.g., "development", "design", "testing", "documentation"
+
+  // Assignment rules
+  requiredSkills String[] // array of required skills
+  estimatedCost  Decimal? @db.Decimal(8, 2)
+
+  // Automation rules
+  autoAssign     Boolean  @default(false)
+  autoAssignRole String?
+
+  createdAt      DateTime @default(now())
+
+  template       ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  phase          TemplatePhase?   @relation(fields: [phaseId], references: [id])
+
+  // Dependencies
+  dependsOn      TemplateTaskDependency[] @relation("TaskDependencies")
+  dependedBy     TemplateTaskDependency[] @relation("TaskDependedBy")
+
+  @@index([templateId])
+  @@index([phaseId])
+  @@index([templateId, order])
+  @@index([category])
+}
+
+model TemplateTaskDependency {
+  id            String   @id @default(cuid())
+  taskId        String   // the task that depends on another
+  dependsOnId   String   // the task it depends on
+  dependencyType String  @default("finish_to_start") // "finish_to_start", "start_to_start", "finish_to_finish", "start_to_finish"
+  lag           Int      @default(0) // lag time in hours
+  createdAt     DateTime @default(now())
+
+  task          TemplateTask @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn     TemplateTask @relation("TaskDependedBy", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([dependsOnId])
+  @@unique([taskId, dependsOnId])
+}
+
+model TemplateRole {
+  id         String   @id @default(cuid())
+  templateId String
+  roleName   String   // e.g., "Project Manager", "Developer", "Designer"
+  required   Boolean  @default(true)
+  allocation Decimal  @default(100) @db.Decimal(5, 2) // percentage allocation
+  skills     String[] // required skills for this role
+  hourlyRate Decimal? @db.Decimal(8, 2)
+  createdAt  DateTime @default(now())
+
+  template   ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@index([roleName])
+}
+
+model ProjectTask {
+  id            String        @id @default(cuid())
+  projectId     String
+  name          String
+  description   String?
+  status        String        @default("pending") // "pending", "in_progress", "completed", "blocked", "cancelled"
+  priority      String        @default("medium") // "low", "medium", "high", "critical"
+
+  // Timing
+  startDate     DateTime?
+  dueDate       DateTime?
+  completedDate DateTime?
+  estimatedHours Int          @default(8)
+  actualHours   Int?          @default(0)
+
+  // Assignment
+  assignedToId  String?
+  assignedById  String?
+  assignedAt    DateTime?
+
+  // Progress tracking
+  progress      Int           @default(0) // 0-100
+  notes         String?
+
+  // Template reference (if created from template)
+  templateTaskId String?
+
+  // Automation
+  automationRules Json? // workflow rules, triggers, conditions
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo    Employee?      @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  assignedBy    Employee?      @relation("TaskAssigner", fields: [assignedById], references: [id])
+
+  // Dependencies
+  dependsOn     TaskDependency[] @relation("TaskDependencies")
+  dependedBy    TaskDependency[] @relation("TaskDependedBy")
+
+  // Time entries
+  timeEntries   TimeEntry[]
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([priority])
+  @@index([dueDate])
+  @@index([projectId, status])
+  @@index([projectId, assignedToId])
+  @@index([templateTaskId])
+}
+
+model TaskDependency {
+  id            String     @id @default(cuid())
+  taskId        String     // the task that depends on another
+  dependsOnId   String     // the task it depends on
+  dependencyType String    @default("finish_to_start") // "finish_to_start", "start_to_start", "finish_to_finish", "start_to_finish"
+  lag           Int        @default(0) // lag time in hours
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+
+  task          ProjectTask @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn     ProjectTask @relation("TaskDependedBy", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([dependsOnId])
+  @@index([isActive])
+  @@unique([taskId, dependsOnId])
+}
+
+model WorkflowRule {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  description String?
+  trigger     String   // e.g., "task_completed", "milestone_reached", "date_reached"
+  conditions  Json     // complex conditions for triggering
+  actions     Json     // actions to perform when triggered
+  isActive    Boolean  @default(true)
+  priority    Int      @default(0) // execution order
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([trigger])
+  @@index([isActive])
+  @@index([projectId, isActive])
+}
+
+model ProjectAssignment {
+  id         String    @id @default(cuid())
+  projectId  String
+  employeeId String
+  role       String
+  startDate  DateTime
+  endDate    DateTime?
+  allocation Decimal   @default(100) @db.Decimal(5, 2)
+  hourlyRate Decimal?  @db.Decimal(12, 2)
+  createdAt  DateTime  @default(now())
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, employeeId])
+  @@index([projectId])
+  @@index([employeeId])
+  @@index([projectId, startDate])
+  @@index([employeeId, startDate])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([createdAt])
+}
+
+model TimeEntry {
+  id          String    @id @default(cuid())
+  employeeId  String
+  projectId   String?
+  taskId      String?
+  date        DateTime
+  startTime   DateTime
+  endTime     DateTime?
+  hours       Decimal   @db.Decimal(5, 2)
+  description String?
+  category    String?
+  billable    Boolean   @default(true)
+  approved    Boolean   @default(false)
+  approvedBy  String?
+  companyId   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  // Location and device tracking for manual entries
+  ipAddress   String?
+  geoLocation Json?     // {country, city, region, timezone, latitude?, longitude?, source}
+  deviceInfo  Json?     // {browser, os, device, screenResolution, userAgent}
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee    Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project     Project?      @relation(fields: [projectId], references: [id])
+  task        ProjectTask?  @relation(fields: [taskId], references: [id])
+
+  @@index([companyId])
+  @@index([companyId, employeeId])
+  @@index([companyId, date])
+  @@index([companyId, projectId])
+  @@index([companyId, taskId])
+  @@index([employeeId])
+  @@index([employeeId, date])
+  @@index([projectId])
+  @@index([taskId])
+  @@index([companyId, approved])
+  @@index([date])
+  @@index([approved])
+  @@index([createdAt])
+  @@index([companyId, employeeId, date])
+  @@index([companyId, projectId, date])
+  @@index([companyId, employeeId, approved])
+  @@index([companyId, date, approved])
+  @@index([startTime])
+  @@index([endTime])
+  @@index([companyId, startTime])
+  @@index([companyId, endTime])
+}
+
+model AnomalyAlert {
+  id         String    @id @default(cuid())
+  companyId  String
+  expenseId  String?
+  type       String
+  reason     String?
+  score      Float
+  status     String    @default("Open")
+  reviewedBy String?
+  reviewedAt DateTime?
+  createdAt  DateTime  @default(now())
+  company    Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  expense    Expense?  @relation(fields: [expenseId], references: [id])
+
+  @@index([companyId])
+  @@index([companyId, status])
+  @@index([expenseId])
+}
+
+model RateCard {
+  id            String    @id @default(cuid())
+  companyId     String
+  role          String
+  hourlyRate    Decimal   @db.Decimal(12, 2)
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, role, effectiveFrom])
+  @@index([companyId])
+}
+
+model TimeSuggestion {
+  id          String   @id @default(cuid())
+  companyId   String
+  employeeId  String
+  date        DateTime
+  hours       Decimal  @db.Decimal(5, 2)
+  description String
+  source      String
+  status      String   @default("Pending")
+  createdAt   DateTime @default(now())
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([employeeId])
+}
+
+model PermissionAudit {
+  id             String   @id @default(cuid())
+  companyId      String
+  changedById    String
+  roleId         String
+  oldPermissions Json?
+  newPermissions Json?
+  changeType     String
+  reason         String?
+  createdAt      DateTime @default(now())
+  changedBy      User     @relation(fields: [changedById], references: [id], onDelete: Cascade)
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([changedById])
+  @@index([roleId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?  // Made optional for anonymous security events
+  companyId   String
+  action      String
+  resource    String
+  severity    AuditSeverity @default(LOW)
+  details     Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@index([severity])
+  @@index([createdAt])
+}
+
+enum AuditSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Role {
+  Admin
+  Accountant
+  Employee
+  Manager
+  SuperAdmin
+  FinanceManager
+  HRManager
+  ProjectManager
+  Viewer
+  Auditor
+}
+
+enum ExpenseStatus {
+  Draft
+  Pending
+  Approved
+  Rejected
+}
+
+// RBAC Models for more structured role-based access control
+model RBACRole {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  color       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userRoles   UserRole[]
+  rolePermissions RolePermission[]
+  users       User[]
+  employees   Employee[]
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([name])
+  @@index([isActive])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  resource    String   // e.g., "expenses", "users", "projects"
+  action      String   // e.g., "create", "read", "update", "delete"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  rolePermissions RolePermission[]
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([resource])
+  @@index([action])
+  @@unique([companyId, resource, action]) // Include companyId to avoid cross-company conflicts
+  @@index([companyId, name]) // Index for faster lookups
+}
+
+model SuperAdminPermission {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  resource    String   // e.g., "companies", "users", "platform"
+  action      String   // e.g., "create", "read", "update", "delete", "manage"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  users       User[]
+
+  @@index([name])
+  @@index([resource])
+  @@index([action])
+  @@index([isActive])
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  managerId   String?
+  budget      Decimal? @db.Decimal(12, 2)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  employees   Employee[]
+  teams       Team[]
+  manager     Employee? @relation("DepartmentManager", fields: [managerId], references: [id])
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([name])
+  @@index([managerId])
+  @@unique([companyId, name])
+}
+
+model Team {
+  id            String     @id @default(cuid())
+  name          String
+  description   String?
+  departmentId  String
+  leaderId      String?
+  budget        Decimal?   @db.Decimal(12, 2)
+  isActive      Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relations
+  employees     Employee[]
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  leader        Employee?  @relation("TeamLeader", fields: [leaderId], references: [id])
+  companyId     String
+  company       Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([leaderId])
+  @@unique([departmentId, name])
+}
+
+model UserRole {
+  id     String @id @default(cuid())
+  userId String
+  roleId String
+
+  // Relations
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   RBACRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  id           String      @id @default(cuid())
+  roleId       String
+  permissionId String
+
+  // Relations
+  role        RBACRole   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission  Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+// Benefits Management Models
+model EmployeeBenefit {
+  id            String   @id @default(cuid())
+  employeeId    String
+  benefitType   String   // 'health_insurance', 'dental', 'vision', 'life_insurance', 'retirement_401k', 'retirement_ira', 'paid_time_off', 'sick_leave', 'maternity_leave', etc.
+  provider      String?  // Insurance provider name
+  policyNumber  String?
+  coverageAmount Decimal? @db.Decimal(12, 2) // Coverage amount for insurance
+  employeeContribution Decimal? @db.Decimal(12, 2) // Monthly employee contribution
+  employerContribution Decimal? @db.Decimal(12, 2) // Monthly employer contribution
+  startDate     DateTime
+  endDate       DateTime?
+  isActive      Boolean  @default(true)
+  notes         String?
+  benefitPlanId String?  // Optional link to benefit plan
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  employee      Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  benefitPlan   BenefitPlan? @relation("BenefitPlanEnrollments", fields: [benefitPlanId], references: [id])
+
+  @@index([employeeId])
+  @@index([benefitType])
+  @@index([isActive])
+  @@index([benefitPlanId])
+}
+
+model BenefitPlan {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String   // Plan name (e.g., "Gold Health Plan", "PTO Policy")
+  type        String   // 'health', 'dental', 'vision', 'life', 'retirement', 'time_off'
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Plan details stored as JSON
+  planDetails Json?    // { coverageLevels, deductibles, premiums, etc. }
+
+  company     Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  enrollments EmployeeBenefit[] @relation("BenefitPlanEnrollments")
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([type])
+  @@index([isActive])
+}
+
+
+// Advanced Analytics Models - Enterprise Features
+
+model ReportConfiguration {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  config      Json     // Stores dateRange, filters, metrics, groupBy, sortBy, format
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  company           Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  scheduledReports  ScheduledReport[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([createdAt])
+  @@index([updatedAt])
+}
+
+model ScheduledReport {
+  id        String   @id @default(cuid())
+  reportId  String
+  companyId String
+  frequency String   // 'daily', 'weekly', 'monthly', 'quarterly'
+  recipients String[] // Array of email addresses
+  format    String   @default("pdf") // 'pdf', 'csv', 'json'
+  enabled   Boolean  @default(true)
+  nextRun   DateTime
+  lastRun   DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  report    ReportConfiguration @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  company   Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, companyId])
+  @@index([companyId])
+  @@index([nextRun])
+  @@index([enabled])
+  @@index([frequency])
+}
+
+// Advanced Notifications System - Enterprise Features
+
+model Notification {
+  id          String   @id @default(cuid())
+  companyId   String
+  userId      String?
+  type        String   // 'email', 'in_app', 'sms', 'push'
+  title       String
+  message     String
+  data        Json?    // Additional notification data
+  priority    String   @default("normal") // 'low', 'normal', 'high', 'urgent'
+  status      String   @default("pending") // 'pending', 'sent', 'delivered', 'read', 'failed'
+  recipient   String   // Email, user ID, or phone number
+  templateId  String?
+  sentAt      DateTime?
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  company     Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user        User?                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template    NotificationTemplate?  @relation(fields: [templateId], references: [id])
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([type])
+  @@index([status])
+  @@index([recipient])
+  @@index([createdAt])
+  @@index([priority])
+}
+
+model NotificationTemplate {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  type        String   // 'email', 'in_app', 'sms'
+  subject     String?  // For email templates
+  content     String   // Template content with placeholders
+  variables   Json?    // Available template variables
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([type])
+  @@index([isActive])
+}
+
+model NotificationPreference {
+  id                    String   @id @default(cuid())
+  userId                String
+  companyId             String
+  notificationType      String   // 'expense_submitted', 'expense_approved', 'invoice_created', etc.
+  emailEnabled          Boolean  @default(true)
+  inAppEnabled          Boolean  @default(true)
+  smsEnabled            Boolean  @default(false)
+  pushEnabled           Boolean  @default(false)
+  frequency             String   @default("immediate") // 'immediate', 'daily', 'weekly', 'never'
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company               Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, notificationType])
+  @@index([userId])
+  @@index([companyId])
+  @@index([notificationType])
+}
+
+// Subscription and Pricing Models
+model PricingCard {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  currency    String   @default("USD")
+  interval    String   // 'monthly', 'yearly'
+  features    Json     // Array of feature strings
+  limitations Json?    // Array of limitation strings
+  isPopular   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  subscriptions Subscription[]
+
+  @@map("pricing_cards")
+}
+
+model Subscription {
+  id                String            @id @default(cuid())
+  companyId         String
+  pricingCardId     String
+  status            SubscriptionStatus @default(active)
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  trialEnd          DateTime?
+  cancelAtPeriodEnd Boolean           @default(false)
+  canceledAt        DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  // Relations
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  pricingCard PricingCard  @relation(fields: [pricingCardId], references: [id])
+
+  // Indexes
+  @@index([companyId])
+  @@index([pricingCardId])
+  @@index([status])
+  @@index([currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+enum SubscriptionStatus {
+  active
+  canceled
+  incomplete
+  incomplete_expired
+  past_due
+  trialing
+  unpaid
+}
+
+// Multi-Company Workflows - Enterprise Features
+model CompanyRelationship {
+  id          String   @id @default(cuid())
+  companyId   String
+  relatedCompanyId String
+  relationshipType String   // 'parent', 'subsidiary', 'partner', 'client', 'vendor', 'competitor'
+  status      String   @default("active") // 'active', 'inactive', 'pending'
+  permissions Json?    // Shared permissions and access levels
+  metadata    Json?    // Additional relationship data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  company         Company @relation("CompanyRelationships", fields: [companyId], references: [id], onDelete: Cascade)
+  relatedCompany  Company @relation("RelatedCompanyRelationships", fields: [relatedCompanyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, relatedCompanyId])
+  @@index([companyId])
+  @@index([relatedCompanyId])
+  @@index([relationshipType])
+  @@index([status])
+}
+
+model SharedResource {
+  id          String   @id @default(cuid())
+  companyId   String
+  resourceType String  // 'project', 'employee', 'vendor', 'template', 'document'
+  resourceId  String   // ID of the shared resource
+  sharedWithCompanyId String
+  accessLevel String   @default("read") // 'read', 'write', 'admin'
+  permissions Json?    // Specific permissions for this resource
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  company           Company @relation("SharedResourceOwner", fields: [companyId], references: [id], onDelete: Cascade)
+  sharedWithCompany Company @relation("SharedResourceRecipient", fields: [sharedWithCompanyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([sharedWithCompanyId])
+  @@index([resourceType])
+  @@index([resourceId])
+  @@index([accessLevel])
+  @@index([expiresAt])
+}
+
+model InterCompanyTransaction {
+  id                String   @id @default(cuid())
+  transactionType   String   // 'invoice', 'payment', 'expense', 'transfer'
+  fromCompanyId     String
+  toCompanyId       String
+  amount            Decimal  @db.Decimal(12, 2)
+  currency          String   @default("USD")
+  description       String
+  status            String   @default("pending") // 'pending', 'approved', 'completed', 'cancelled'
+  referenceId       String?  // Reference to the original transaction
+  metadata          Json?    // Additional transaction data
+  dueDate           DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  fromCompany       Company  @relation("TransactionFrom", fields: [fromCompanyId], references: [id], onDelete: Cascade)
+  toCompany         Company  @relation("TransactionTo", fields: [toCompanyId], references: [id], onDelete: Cascade)
+
+  @@index([fromCompanyId])
+  @@index([toCompanyId])
+  @@index([transactionType])
+  @@index([status])
+  @@index([dueDate])
+  @@index([createdAt])
+}
+
+model CompanyHierarchy {
+  id          String   @id @default(cuid())
+  companyId   String
+  parentCompanyId String?
+  level       Int      @default(0) // Hierarchy level (0 = root)
+  path        String?  // Materialized path for efficient queries
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  company       Company        @relation("HierarchyCompany", fields: [companyId], references: [id], onDelete: Cascade)
+  parent        CompanyHierarchy? @relation("HierarchyParent", fields: [parentCompanyId], references: [id])
+  children      CompanyHierarchy[] @relation("HierarchyParent")
+
+  @@index([companyId])
+  @@index([parentCompanyId])
+  @@index([level])
+  @@index([path])
+}
+
+// AI-powered categorization models
+model AICategorizationFeedback {
+  id                     String   @id @default(cuid())
+  companyId              String
+  userId                 String
+  expenseDescription     String
+  expenseMerchant        String?
+  expenseAmount          Decimal? @db.Decimal(12, 2)
+  expensePaymentMethod   String?
+  selectedCategory       String
+  createdAt              DateTime @default(now())
+
+  // Relations
+  company                Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([selectedCategory])
+}
+
+model AICategorizationLog {
+  id                  String   @id @default(cuid())
+  companyId           String
+  userId              String?
+  expenseId           String?
+  suggestedCategories Json     // Array of suggested categories with confidence scores
+  selectedCategory    String?
+  accepted            Boolean  @default(false)
+  responseTime        Int      // AI response time in milliseconds
+  createdAt           DateTime @default(now())
+
+  // Relations
+  company             Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user                User?    @relation(fields: [userId], references: [id])
+  expense             Expense? @relation(fields: [expenseId], references: [id])
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([expenseId])
+  @@index([createdAt])
+  @@index([accepted])
+}
+
+// ===========================================
+// AI-POWERED FEATURES MODELS
+// ===========================================
+
+// Threat Intelligence and Anomaly Detection
+model ThreatIndicator {
+  id          String   @id @default(cuid())
+  type        String   // 'ip', 'user_agent', 'behavior', 'location', 'device'
+  value       String
+  severity    String   // 'low', 'medium', 'high', 'critical'
+  confidence  Float    // 0-1 scale
+  firstSeen   DateTime @default(now())
+  lastSeen    DateTime @updatedAt
+  occurrences Int      @default(1)
+  blocked     Boolean  @default(false)
+  metadata    Json     // Additional context data
+  source      String   // 'pattern_analysis', 'threat_feed', 'user_report'
+  expiresAt   DateTime?
+
+  @@index([type])
+  @@index([severity])
+  @@index([blocked])
+  @@index([lastSeen])
+  @@index([expiresAt])
+}
+
+model SecurityEvent {
+  id          String   @id @default(cuid())
+  type        String   // 'brute_force', 'unusual_location', 'suspicious_activity', 'data_exfiltration', 'privilege_escalation'
+  severity    String   // 'low', 'medium', 'high', 'critical'
+  userId      String?
+  ipAddress   String?
+  userAgent   String?
+  location    Json?    // {country, city, latitude, longitude}
+  indicators  Json     // Array of ThreatIndicator IDs
+  riskScore   Float    // 0-100 scale
+  response    String   // 'none', 'logged', 'blocked', 'escalated'
+  timestamp   DateTime @default(now())
+  resolved    Boolean  @default(false)
+  resolution  String?
+  metadata    Json?    // Additional event data
+
+  user        User?    @relation(fields: [userId], references: [id])
+
+  @@index([type])
+  @@index([severity])
+  @@index([userId])
+  @@index([timestamp])
+  @@index([resolved])
+}
+
+model SecurityProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  trustScore        Float    // 0-100 scale
+  riskFactors       Json     // Array of risk factor strings
+  behavioralPatterns Json    // Login times, locations, devices, actions
+  lastUpdated       DateTime @updatedAt
+  flags             Json     // {suspicious, highRisk, requiresMFA, restricted}
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([trustScore])
+}
+
+// Predictive Churn Analysis
+model ChurnPrediction {
+  id                String   @id @default(cuid())
+  userId            String
+  churnProbability  Float    // 0-1 scale
+  predictedChurnDays Int     // Days until predicted churn
+  riskFactors       Json     // Array of risk factor strings
+  interventions     Json     // Array of recommended interventions
+  lastUpdated       DateTime @updatedAt
+  confidence        Float    // 0-1 scale
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([churnProbability])
+  @@index([predictedChurnDays])
+  @@index([lastUpdated])
+}
+
+model UserRiskProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  riskScore         Float    // 0-1 scale
+  riskLevel         String   // 'low', 'medium', 'high', 'critical'
+  predictedChurnDate DateTime?
+  confidence        Float    // 0-1 scale
+  riskFactors       Json     // Array of risk factors with weights
+  recommendedActions Json    // Array of recommended actions
+  lastActivity      DateTime
+  engagementScore   Float    // 0-1 scale
+  retentionProbability Float // 0-1 scale
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([riskScore])
+  @@index([riskLevel])
+  @@index([predictedChurnDate])
+}
+
+// Auto-Remediation System
+model RemediationRule {
+  id             String   @id @default(cuid())
+  name           String
+  description    String
+  triggerCondition Json   // {metric, operator, threshold, timeWindow}
+  actions        Json     // Array of RemediationAction definitions
+  enabled        Boolean  @default(true)
+  lastTriggered  DateTime?
+  successRate    Float    @default(0)
+  avgResolutionTime Int   @default(0) // seconds
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  remediationActions RemediationAction[]
+
+  @@index([enabled])
+  @@index([lastTriggered])
+}
+
+model RemediationAction {
+  id             String   @id @default(cuid())
+  ruleId         String?
+  type           String   // 'notification', 'auto_fix', 'escalation', 'rollback'
+  target         String   // 'user', 'system', 'company'
+  targetId       String   // Specific ID of target
+  description    String
+  status         String   // 'pending', 'executing', 'completed', 'failed'
+  priority       String   // 'low', 'medium', 'high', 'critical'
+  estimatedImpact Float   // 0-1 scale
+  riskLevel      String   // 'low', 'medium', 'high'
+  rollbackPlan   String?
+  createdAt      DateTime @default(now())
+  executedAt     DateTime?
+  completedAt    DateTime?
+  result         Json?
+  error          String?
+
+  rule           RemediationRule? @relation(fields: [ruleId], references: [id])
+
+  @@index([ruleId])
+  @@index([type])
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+// Business Intelligence
+model UserSegment {
+  id             String   @id @default(cuid())
+  name           String
+  size           Int
+  percentage     Float
+  characteristics Json    // Industry, company size, usage patterns
+  valueScore     Float    // Revenue potential
+  retentionRisk  String   // 'low', 'medium', 'high'
+  growthPotential String  // 'low', 'medium', 'high'
+  segmentType    String   // 'industry', 'usage', 'company_size', 'behavioral'
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([segmentType])
+  @@index([valueScore])
+  @@index([retentionRisk])
+  @@index([growthPotential])
+}
+
+model MarketData {
+  id               String   @id @default(cuid())
+  timeframe        String   // '6m', '1y', '2y'
+  marketSize       Float
+  growthRate       Float
+  competitorAnalysis Json   // Array of competitor data
+  trendAnalysis    Json     // Array of market trends
+  opportunityScore Float    // 0-100 scale
+  recommendations  Json     // Array of market recommendations
+  createdAt        DateTime @default(now())
+  expiresAt        DateTime
+
+  @@unique([timeframe])
+  @@index([createdAt])
+  @@index([expiresAt])
+}
+
+model BIMetrics {
+  id                    String   @id @default(cuid())
+  metricType            String   // 'market_analysis', 'user_segmentation', 'revenue_optimization', 'churn_insights'
+  data                  Json     // Metric-specific data
+  generatedAt           DateTime @default(now())
+  expiresAt             DateTime
+  confidence            Float?
+
+  @@index([metricType])
+  @@index([generatedAt])
+  @@index([expiresAt])
+}
+
+model CompetitorAnalysis {
+  id             String   @id @default(cuid())
+  competitorId   String
+  name           String
+  marketShare    Float
+  growthRate     Float
+  strengths      Json     // Array of strength strings
+  weaknesses     Json     // Array of weakness strings
+  threatLevel    String   // 'low', 'medium', 'high', 'critical'
+  lastUpdated    DateTime @updatedAt
+  source         String   // 'manual', 'research', 'market_data'
+
+  @@unique([competitorId])
+  @@index([threatLevel])
+  @@index([lastUpdated])
+}
+
+model RevenueOpportunity {
+  id                   String   @id @default(cuid())
+  type                 String   // 'upsell', 'cross_sell', 'retention', 'expansion'
+  description          String
+  potentialValue       Float
+  successProbability   Float   // 0-1 scale
+  effort               String   // 'low', 'medium', 'high'
+  targetSegments       Json     // Array of segment IDs
+  estimatedROI         Float
+  implementationStatus String   // 'identified', 'planned', 'in_progress', 'completed'
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([type])
+  @@index([implementationStatus])
+  @@index([createdAt])
+}
+
+// Employee Timeline Events
+model EmployeeTimeline {
+  id             String   @id @default(cuid())
+  employeeId     String
+  companyId      String
+
+  // Event details
+  eventType      TimelineEventType
+  title          String
+  description    String?
+  category       TimelineCategory
+
+  // Event data (JSON for flexible storage)
+  eventData      Json?
+
+  // Timeline metadata
+  isVisible      Boolean  @default(true)
+  isImportant    Boolean  @default(false)
+  tags           String[] // For filtering and search
+
+  // User who created the event
+  createdById    String?
+  createdBy      User?    @relation("TimelineCreatedBy", fields: [createdById], references: [id])
+
+  // Timestamps
+  eventDate      DateTime // When the event actually occurred
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  employee       Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([companyId])
+  @@index([eventType])
+  @@index([category])
+  @@index([eventDate])
+  @@index([createdAt])
+  @@index([isVisible])
+  @@index([isImportant])
+}
+
+// Timeline Event Types
+enum TimelineEventType {
+  // Employment Lifecycle
+  HIRED
+  TERMINATED
+  RESIGNED
+  RETIRED
+  PROMOTED
+  DEMOTED
+  TRANSFERRED
+  ROLE_CHANGE
+
+  // Compensation & Payroll
+  SALARY_CHANGE
+  BONUS
+  COMMISSION
+  RAISE
+  PAY_CUT
+  BENEFIT_CHANGE
+  PAYROLL
+
+  // Leave & Time Off
+  LEAVE_REQUESTED
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  LEAVE_STARTED
+  LEAVE_ENDED
+  SICK_LEAVE
+  VACATION
+  MATERNITY_LEAVE
+  PATERNITY_LEAVE
+
+  // Performance & Reviews
+  PERFORMANCE_REVIEW
+  GOAL_SET
+  GOAL_ACHIEVED
+  TRAINING_COMPLETED
+  CERTIFICATION_EARNED
+  AWARD_RECEIVED
+
+  // Documents & Compliance
+  DOCUMENT_UPLOADED
+  CONTRACT_SIGNED
+  POLICY_ACKNOWLEDGED
+  COMPLIANCE_TRAINING
+
+  // Work & Projects
+  PROJECT_ASSIGNED
+  PROJECT_COMPLETED
+  TASK_COMPLETED
+  MILESTONE_ACHIEVED
+
+  // Personal & HR
+  ADDRESS_CHANGE
+  EMERGENCY_CONTACT_UPDATE
+  DEPENDENT_ADDED
+  DEPENDENT_REMOVED
+
+  // System & Administrative
+  PROFILE_UPDATED
+  NOTE_ADDED
+  ANNOUNCEMENT
+  SYSTEM_EVENT
+}
+
+// Timeline Categories for filtering
+enum TimelineCategory {
+  EMPLOYMENT
+  COMPENSATION
+  LEAVE
+  PERFORMANCE
+  TRAINING
+  DOCUMENTS
+  PROJECTS
+  PERSONAL
+  ADMINISTRATIVE
+  SYSTEM
+}
+
+// Country Configuration for Globalization
+model CountryConfig {
+  id              String   @id @default(cuid())
+  countryCode     String   @unique // ISO 3166-1 alpha-2
+  countryName     String
+  currencyCode    String   // ISO 4217
+  currencySymbol  String
+  timezone        String   @default("UTC")
+
+  // Tax Configuration
+  taxSystem       Json?    // Country-specific tax brackets and rules
+  socialSecurity  Json?    // SS/Medicare or equivalent rates
+  taxFilingFreq   String   @default("annual") // annual, quarterly, monthly
+
+  // Payroll Configuration
+  payFrequency    String   @default("monthly") // weekly, bi-weekly, semi-monthly, monthly
+  overtimeRate    Float    @default(1.5)
+  maxWorkHours    Float    @default(40) // Weekly work hours
+
+  // Leave & Benefits
+  annualLeaveDays Int      @default(20)
+  sickLeaveDays   Int      @default(10)
+  publicHolidays  Int      @default(10)
+
+  // Labor Laws
+  minWage         Decimal? @db.Decimal(8, 2)
+  noticePeriod    Int      @default(30) // Days
+  probationPeriod Int      @default(90) // Days
+
+  // Localization
+  dateFormat      String   @default("MM/dd/yyyy")
+  numberFormat    String   @default("en-US")
+  addressFormat   Json?    // Country-specific address format
+
+  // Compliance
+  gdprCompliant   Boolean  @default(false)
+  dataRetention   Int      @default(2555) // Days to retain data
+  exportControls  Json?    // Country-specific export requirements
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  companies       Company[]
+  companyCountries CompanyCountry[]
+  taxRules        TaxRule[]
+  holidayCalendars HolidayCalendar[]
+  workRegulations WorkRegulation[]
+
+  @@index([countryCode])
+  @@index([countryName])
+}
+
+// Company Country Settings
+model CompanyCountry {
+  id              String   @id @default(cuid())
+  companyId       String
+  countryId       String
+
+  // Company-specific overrides
+  localTaxId      String?
+  localCurrency   String?
+  branchAddress   String?
+  localManager    String?
+
+  // Compliance settings
+  gdprOfficer     String?
+  dataProtection  Boolean  @default(true)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  country         CountryConfig @relation(fields: [countryId], references: [id])
+
+  @@unique([companyId, countryId])
+  @@index([companyId])
+  @@index([countryId])
+}
+
+// Multi-Currency Support
+model CurrencyExchange {
+  id              String   @id @default(cuid())
+  fromCurrency    String
+  toCurrency      String
+  rate            Decimal  @db.Decimal(12, 6)
+  effectiveDate   DateTime
+  source          String   // API source (e.g., "openexchangerates", "ecb")
+
+  createdAt       DateTime @default(now())
+
+  @@unique([fromCurrency, toCurrency, effectiveDate])
+  @@index([fromCurrency])
+  @@index([toCurrency])
+  @@index([effectiveDate])
+}
+
+// International Tax Rules
+model TaxRule {
+  id              String   @id @default(cuid())
+  countryId       String
+  taxType         String   // income, sales, payroll, corporate
+  taxYear         Int
+  brackets        Json     // Tax brackets with rates
+  deductions      Json?    // Standard deductions
+  credits         Json?    // Tax credits
+
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  country         CountryConfig @relation(fields: [countryId], references: [id])
+
+  @@index([countryId])
+  @@index([taxType])
+  @@index([taxYear])
+  @@index([isActive])
+}
+
+// International Holiday Calendar
+model HolidayCalendar {
+  id              String   @id @default(cuid())
+  countryId       String
+  holidayName     String
+  holidayDate     DateTime
+  isObserved      Boolean  @default(true) // Some holidays are observed on different dates
+  holidayType     String   @default("public") // public, religious, cultural
+
+  createdAt       DateTime @default(now())
+
+  // Relations
+  country         CountryConfig @relation(fields: [countryId], references: [id])
+
+  @@index([countryId])
+  @@index([holidayDate])
+  @@index([holidayType])
+}
+
+// Work Regulations by Country
+model WorkRegulation {
+  id              String   @id @default(cuid())
+  countryId       String
+  regulationType  String   // minimum_wage, working_hours, leave, overtime
+  title           String
+  description     String?
+  requirements    Json     // Specific requirements and limits
+  effectiveDate   DateTime
+  expiryDate      DateTime?
+
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  country         CountryConfig @relation(fields: [countryId], references: [id])
+
+  @@index([countryId])
+  @@index([regulationType])
+  @@index([isActive])
+  @@index([effectiveDate])
+}
+
+
+// Phase 4: Enterprise Integrations
+model Integration {
+  id            String      @id @default(cuid())
+  companyId     String
+  name          String      // e.g., "GitHub Integration", "Slack Workspace"
+  provider      String      // github, slack, jira, microsoft_teams, etc.
+  category      String      // communication, development, project_management, analytics
+  status        String      @default("inactive") // active, inactive, error, pending
+
+  // Configuration
+  config        Json        // Provider-specific configuration (tokens, webhooks, etc.)
+  settings      Json?       // User-configurable settings
+
+  // Metadata
+  description   String?
+  icon          String?     // URL or icon identifier
+  version       String?     // Integration version
+  lastSyncAt    DateTime?
+
+  // Relations
+  company       Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  webhooks      Webhook[]
+  syncLogs      IntegrationSyncLog[]
+  mappings      IntegrationMapping[]
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([provider])
+  @@index([category])
+  @@index([status])
+  @@unique([companyId, provider, name])
+}
+
+model Webhook {
+  id            String      @id @default(cuid())
+  integrationId String
+  name          String
+  url           String      // Webhook URL
+  secret        String?     // Webhook secret for verification
+  events        String[]    // Events to listen for
+  status        String      @default("active") // active, inactive, failed
+  lastTriggered DateTime?
+  failureCount  Int         @default(0)
+
+  // Relations
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  logs          WebhookLog[]
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([integrationId])
+  @@index([status])
+  @@index([lastTriggered])
+}
+
+model WebhookLog {
+  id          String    @id @default(cuid())
+  webhookId   String
+  eventType   String
+  payload     Json      // Webhook payload
+  status      String    // success, failed, pending
+  response    Json?     // Response from our system
+  error       String?
+  processedAt DateTime?
+
+  // Relations
+  webhook     Webhook   @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime  @default(now())
+
+  @@index([webhookId])
+  @@index([eventType])
+  @@index([status])
+  @@index([processedAt])
+}
+
+model IntegrationSyncLog {
+  id            String      @id @default(cuid())
+  integrationId String
+  syncType      String      // full_sync, incremental, manual
+  status        String      // success, failed, partial
+  recordsProcessed Int      @default(0)
+  recordsCreated  Int       @default(0)
+  recordsUpdated  Int       @default(0)
+  recordsFailed   Int       @default(0)
+  error          String?
+  metadata       Json?      // Additional sync information
+
+  // Relations
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  startedAt     DateTime    @default(now())
+  completedAt   DateTime?
+
+  @@index([integrationId])
+  @@index([syncType])
+  @@index([status])
+  @@index([startedAt])
+}
+
+model PredictiveModel {
+  id            String      @id @default(cuid())
+  companyId     String
+  name          String
+  type          String      // project_duration, resource_utilization, risk_probability, cost_forecast
+  model         Json        // Trained model data
+  accuracy      Decimal?    @db.Decimal(5, 4) // Model accuracy score
+  features      String[]    // Input features used by the model
+  target        String      // What the model predicts
+  version       String      @default("1.0")
+  isActive      Boolean     @default(true)
+
+  // Training metadata
+  trainedAt     DateTime    @default(now())
+  trainingData  Json?       // Information about training data
+  lastUsedAt    DateTime?
+
+  // Relations
+  company       Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  predictions   Prediction[]
+
+  @@index([companyId])
+  @@index([type])
+  @@index([isActive])
+  @@index([trainedAt])
+}
+
+model Prediction {
+  id          String         @id @default(cuid())
+  modelId     String
+  input       Json           // Input data used for prediction
+  output      Json           // Prediction results
+  confidence  Decimal        @db.Decimal(5, 4) // Confidence score
+  status      String         @default("completed") // completed, failed, pending
+
+  // Context
+  entityType  String         // project, task, employee, etc.
+  entityId    String         // ID of the entity being predicted
+  predictionType String      // What type of prediction this is
+
+  createdAt   DateTime       @default(now())
+  expiresAt   DateTime?      // When this prediction expires
+
+  // Relations
+  model       PredictiveModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@index([modelId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([predictionType])
+  @@index([status])
+  @@index([createdAt])
+  @@index([expiresAt])
+}
+
+model CustomDashboard {
+  id          String      @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  layout      Json        // Dashboard layout configuration
+  widgets     Json        // Widget configurations
+  filters     Json?       // Default filters
+  permissions Json        // Who can view/edit this dashboard
+
+  // Metadata
+  isPublic    Boolean     @default(false) // Company-wide or user-specific
+  createdBy   String      // User ID
+  category    String?     // financial, operational, hr, project_management
+
+  // Relations
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([createdBy])
+  @@index([category])
+  @@index([isPublic])
+}
+
+model ComplianceRule {
+  id            String      @id @default(cuid())
+  companyId     String
+  name          String
+  description   String?
+  industry      String      // healthcare, finance, construction, technology, etc.
+  category      String      // data_privacy, labor_law, financial_reporting, safety, etc.
+  ruleType      String      // automated_check, manual_review, notification, blocking
+
+  // Rule logic
+  conditions    Json        // Complex conditions for triggering the rule
+  actions       Json        // Actions to take when rule is triggered
+  severity      String      @default("medium") // low, medium, high, critical
+
+  // Compliance details
+  regulation    String?     // Specific regulation (GDPR, HIPAA, SOX, etc.)
+  frequency     String      @default("continuous") // continuous, daily, weekly, monthly
+  deadline      DateTime?   // Next compliance deadline
+
+  isActive      Boolean     @default(true)
+  lastChecked   DateTime?
+  lastViolation DateTime?
+
+  // Relations
+  company       Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  violations    ComplianceViolation[]
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([industry])
+  @@index([category])
+  @@index([ruleType])
+  @@index([severity])
+  @@index([isActive])
+}
+
+model ComplianceViolation {
+  id          String         @id @default(cuid())
+  ruleId      String
+  title       String
+  description String
+  severity    String
+  status      String         @default("open") // open, resolved, dismissed
+
+  // Violation details
+  entityType  String         // project, employee, transaction, etc.
+  entityId    String         // ID of the violating entity
+  violationData Json         // Data that triggered the violation
+
+  // Resolution
+  resolvedBy  String?
+  resolvedAt  DateTime?
+  resolution  String?
+
+  // Relations
+  rule        ComplianceRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([ruleId])
+  @@index([status])
+  @@index([severity])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+// Integration Mappings for cross-platform synchronization
+model IntegrationMapping {
+  id            String      @id @default(cuid())
+  integrationId String
+  entityType    String      // project, task, user, etc.
+  externalId    String      // ID in external system
+  internalId    String      // ID in our system
+  mappingType   String      @default("bidirectional") // bidirectional, import_only, export_only
+  lastSyncedAt  DateTime?
+  syncStatus    String      @default("synced") // synced, pending, failed
+
+  // Relations
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([integrationId])
+  @@index([entityType])
+  @@index([externalId])
+  @@index([internalId])
+  @@index([syncStatus])
+  @@unique([integrationId, entityType, externalId])
+  @@unique([integrationId, entityType, internalId])
+}
+
+model BankAccount {
+  id                String    @id @default(cuid())
+  companyId         String
+  name              String    // Account nickname
+  accountNumber     String?   // Masked account number
+  accountType       String    // checking, savings, credit_card, etc.
+  institutionName   String    // Bank name
+  institutionId     String?   // External institution ID
+  connectionId      String?   // Connection to bank API service
+  accessToken       String?   // Encrypted access token
+  lastSyncAt        DateTime?
+  balance           Decimal?  @db.Decimal(12, 2)
+  currency          String    @default("USD")
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Direct deposit fields
+  employeeId        String?   // For employee direct deposit accounts
+  routingNumber     String?   // Routing number for direct deposit
+  accountHolderName String?   // Account holder name
+  isPrimary         Boolean   @default(false) // Primary account for direct deposit
+
+  // Relations
+  company           Company            @relation("CompanyBankAccounts", fields: [companyId], references: [id], onDelete: Cascade)
+  employee          Employee?          @relation("EmployeeDirectDepositAccounts", fields: [employeeId], references: [id], onDelete: Cascade)
+  payrolls          Payroll[]          @relation("PayrollBankAccount")
+  transactions      BankTransaction[]
+
+  @@index([companyId])
+  @@index([companyId, isActive])
+  @@index([connectionId])
+  @@index([employeeId])
+  @@index([employeeId, isPrimary])
+}

@@ -1,0 +1,121 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "component": "LoginForm",
+      "file": "src/components/auth/LoginForm.tsx",
+      "guards": [],
+      "params": {}
+    },
+    {
+      "path": "/dashboard",
+      "component": "Dashboard",
+      "file": "src/pages/Dashboard.tsx",
+      "guards": ["auth", "page:dashboard"],
+      "params": {}
+    },
+    {
+      "path": "/expenses",
+      "component": "Expenses",
+      "file": "src/pages/Expenses.tsx",
+      "guards": ["auth", "page:expenses"],
+      "params": {}
+    },
+    {
+      "path": "/employees",
+      "component": "Employees",
+      "file": "src/pages/Employees.tsx",
+      "guards": ["auth", "page:employees", "action:leave:approve"],
+      "params": {}
+    },
+    {
+      "path": "/projects",
+      "component": "Projects",
+      "file": "src/pages/Projects.tsx",
+      "guards": ["auth", "page:projects", "action:expense:approve"],
+      "params": {}
+    },
+    {
+      "path": "/time-tracking",
+      "component": "TimeTracking",
+      "file": "src/pages/TimeTracking.tsx",
+      "guards": ["auth", "page:time-tracking"],
+      "params": {}
+    },
+    {
+      "path": "/reports",
+      "component": "Reports",
+      "file": "src/pages/Reports.tsx",
+      "guards": ["auth", "page:reports", "action:expense:approve"],
+      "params": {}
+    },
+    {
+      "path": "/billing",
+      "component": "Billing",
+      "file": "src/pages/Billing.tsx",
+      "guards": ["auth", "page:billing", "action:invoice:updateStatus", "action:bill:markPaid"],
+      "params": {}
+    },
+    {
+      "path": "/analytics",
+      "component": "Analytics",
+      "file": "src/pages/Analytics.tsx",
+      "guards": ["auth", "page:analytics", "action:expense:approve"],
+      "params": {}
+    },
+    {
+      "path": "/recurring",
+      "component": "RecurringExpenses",
+      "file": "src/pages/RecurringExpenses.tsx",
+      "guards": ["auth", "page:recurring", "action:expense:approve"],
+      "params": {}
+    },
+    {
+      "path": "/documents",
+      "component": "Documents",
+      "file": "src/pages/Documents.tsx",
+      "guards": ["auth", "page:documents", "action:expense:approve", "action:invoice:updateStatus"],
+      "params": {}
+    },
+    {
+      "path": "/settings",
+      "component": "Settings",
+      "file": "src/pages/Settings.tsx",
+      "guards": ["auth", "page:settings", "action:settings:update"],
+      "params": {}
+    }
+  ],
+  "layout": {
+    "component": "Layout",
+    "file": "src/components/layout/Layout.tsx",
+    "wraps": "all_protected_routes"
+  },
+  "auth": {
+    "context": "AuthContext",
+    "provider": "useAuthProvider",
+    "hook": "useAuth"
+  },
+  "rbac": {
+    "hook": "useRBAC",
+    "actions": [
+      "leave:approve",
+      "expense:approve", 
+      "invoice:updateStatus",
+      "bill:markPaid",
+      "settings:update"
+    ],
+    "pages": [
+      "dashboard",
+      "expenses",
+      "employees", 
+      "projects",
+      "time-tracking",
+      "reports",
+      "billing",
+      "analytics",
+      "recurring",
+      "documents",
+      "settings"
+    ]
+  }
+}

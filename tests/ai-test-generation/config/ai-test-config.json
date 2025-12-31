@@ -1,0 +1,188 @@
+{
+  "openai": {
+    "apiKey": "your-openai-api-key-here",
+    "model": "gpt-4",
+    "temperature": 0.3,
+    "maxTokens": 4000,
+    "organization": null
+  },
+  "generation": {
+    "outputDir": "./tests/ai-generated",
+    "testPatterns": [
+      "crud-operations",
+      "business-workflows",
+      "api-endpoints",
+      "ui-components",
+      "security-testing",
+      "performance-testing",
+      "accessibility-testing",
+      "integration-testing"
+    ],
+    "coverageGoals": [
+      "happy-path",
+      "edge-cases",
+      "error-scenarios",
+      "security-vulnerabilities",
+      "performance-regression",
+      "accessibility-compliance",
+      "data-validation",
+      "user-experience"
+    ],
+    "excludePatterns": [
+      "node_modules/**",
+      "dist/**",
+      "build/**",
+      "coverage/**",
+      ".git/**",
+      "tests/ai-generated/**",
+      "**/*.config.*",
+      "**/*.d.ts"
+    ],
+    "includePatterns": [
+      "src/**/*.{ts,tsx,js,jsx}",
+      "server/src/**/*.{ts,js}",
+      "server/prisma/schema.prisma"
+    ]
+  },
+  "analysis": {
+    "componentTypes": [
+      "component",
+      "hook",
+      "service",
+      "utility",
+      "page",
+      "layout"
+    ],
+    "apiMethods": [
+      "GET",
+      "POST",
+      "PUT",
+      "DELETE",
+      "PATCH"
+    ],
+    "testFrameworks": {
+      "unit": "vitest",
+      "integration": "vitest",
+      "e2e": "playwright",
+      "api": "supertest",
+      "performance": "playwright",
+      "accessibility": "axe-core"
+    },
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit",
+      "mobile-chrome",
+      "mobile-safari"
+    ]
+  },
+  "execution": {
+    "parallel": true,
+    "workers": 4,
+    "retries": 2,
+    "timeout": 30000,
+    "slowTestThreshold": 10000,
+    "bail": false,
+    "grep": null,
+    "grepInvert": null
+  },
+  "reporting": {
+    "formats": [
+      "json",
+      "html",
+      "junit",
+      "github-actions"
+    ],
+    "outputDir": "./test-results/ai-generated",
+    "coverage": {
+      "enabled": true,
+      "reporter": ["text", "json", "html"],
+      "thresholds": {
+        "global": {
+          "branches": 80,
+          "functions": 80,
+          "lines": 80,
+          "statements": 80
+        }
+      }
+    },
+    "screenshots": {
+      "enabled": true,
+      "onFailure": true,
+      "onSuccess": false,
+      "fullPage": true
+    },
+    "videos": {
+      "enabled": false,
+      "onFailure": true
+    },
+    "allure": {
+      "enabled": false
+    }
+  },
+  "quality": {
+    "minTestScore": 80,
+    "requiredCoverage": 85,
+    "maxComplexity": 10,
+    "maxLinesPerTest": 100,
+    "enforceTypescript": true,
+    "enforceAccessibility": true,
+    "enforceSecurity": true
+  },
+  "integrations": {
+    "ci": {
+      "github": {
+        "enabled": true,
+        "token": null,
+        "repository": null
+      },
+      "gitlab": {
+        "enabled": false,
+        "token": null,
+        "project": null
+      }
+    },
+    "monitoring": {
+      "datadog": {
+        "enabled": false,
+        "apiKey": null,
+        "appKey": null
+      },
+      "newrelic": {
+        "enabled": false,
+        "licenseKey": null
+      }
+    },
+    "storage": {
+      "aws": {
+        "enabled": false,
+        "bucket": null,
+        "region": null
+      },
+      "azure": {
+        "enabled": false,
+        "container": null
+      }
+    }
+  },
+  "advanced": {
+    "learning": {
+      "enabled": true,
+      "modelTraining": false,
+      "feedbackLoop": true,
+      "patternRecognition": true
+    },
+    "optimization": {
+      "enabled": true,
+      "testPrioritization": true,
+      "flakyTestDetection": true,
+      "performanceOptimization": true
+    },
+    "collaboration": {
+      "enabled": false,
+      "slackWebhook": null,
+      "teamsWebhook": null,
+      "emailNotifications": null
+    }
+  }
+}

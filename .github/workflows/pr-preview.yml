@@ -1,0 +1,175 @@
+name: PR Preview Environment
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [ "dev", "main" ]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+  actions: read
+
+env:
+  AWS_REGION: ap-south-1
+  NODE_VERSION: 20
+
+jobs:
+  preview-deploy:
+    name: Deploy Preview
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    outputs:
+      preview-url: ${{ steps.deploy.outputs.preview-url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Build backend
+        working-directory: server
+        run: npm run build
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Generate preview ID
+        id: preview-id
+        run: |
+          PR_NUMBER="${{ github.event.number }}"
+          BRANCH_NAME="${{ github.head_ref }}"
+          PREVIEW_ID="pr-${PR_NUMBER}-${BRANCH_NAME//[^a-zA-Z0-9]/-}"
+          echo "preview-id=$PREVIEW_ID" >> $GITHUB_OUTPUT
+          echo "Preview ID: $PREVIEW_ID"
+
+      - name: Create preview infrastructure
+        run: |
+          # Deploy to preview environment
+          aws ecs update-service \
+            --cluster "renbooks-preview-cluster" \
+            --service "renbooks-preview-service" \
+            --force-new-deployment \
+            --tags "key=PR_NUMBER,value=${{ github.event.number }},key=BRANCH,value=${{ github.head_ref }}" || echo "Preview deployment initiated"
+
+      - name: Build and push preview images
+        run: |
+          PREVIEW_TAG="preview-${{ steps.preview-id.outputs.preview-id }}"
+          echo "Building preview images with tag: $PREVIEW_TAG"
+
+          # Build and push frontend
+          docker build -t ${{ secrets.DOCKER_REGISTRY }}/renbooks-frontend:$PREVIEW_TAG .
+          docker push ${{ secrets.DOCKER_REGISTRY }}/renbooks-frontend:$PREVIEW_TAG
+
+          # Build and push backend
+          cd server
+          docker build -t ${{ secrets.DOCKER_REGISTRY }}/renbooks-backend:$PREVIEW_TAG .
+          docker push ${{ secrets.DOCKER_REGISTRY }}/renbooks-backend:$PREVIEW_TAG
+
+      - name: Update preview deployment
+        run: |
+          PREVIEW_TAG="preview-${{ steps.preview-id.outputs.preview-id }}"
+
+          # Update ECS task definition with new image
+          aws ecs register-task-definition \
+            --cli-input-json file://preview-task-definition.json \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text
+
+          # Update service
+          aws ecs update-service \
+            --cluster "renbooks-preview-cluster" \
+            --service "renbooks-preview-service" \
+            --task-definition "renbooks-preview-task" \
+            --force-new-deployment
+
+      - name: Wait for deployment
+        run: |
+          echo "Waiting for preview deployment to be ready..."
+          for i in {1..30}; do
+            if curl -f -s "https://preview-${{ steps.preview-id.outputs.preview-id }}.renbooks.com/api/health" > /dev/null; then
+              echo "✅ Preview deployment ready!"
+              break
+            fi
+            echo "Waiting... ($i/30)"
+            sleep 10
+          done
+
+      - name: Set preview URL output
+        id: deploy
+        run: |
+          PREVIEW_URL="https://preview-${{ steps.preview-id.outputs.preview-id }}.renbooks.com"
+          echo "preview-url=$PREVIEW_URL" >> $GITHUB_OUTPUT
+          echo "🎉 Preview deployed at: $PREVIEW_URL"
+
+      - name: Comment on PR with preview URL
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `🚀 **Preview Environment Ready!**\n\nYour changes are now deployed and ready for testing:\n\n🔗 **Preview URL:** ${{ steps.deploy.outputs.preview-url }}\n\n📊 **API Health:** ${{ steps.deploy.outputs.preview-url }}/api/health\n\nThis preview will be automatically cleaned up when the PR is closed or merged.`
+            })
+
+  cleanup-preview:
+    name: Cleanup Preview
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Generate preview ID
+        id: preview-id
+        run: |
+          PR_NUMBER="${{ github.event.number }}"
+          BRANCH_NAME="${{ github.head_ref }}"
+          PREVIEW_ID="pr-${PR_NUMBER}-${BRANCH_NAME//[^a-zA-Z0-9]/-}"
+          echo "preview-id=$PREVIEW_ID" >> $GITHUB_OUTPUT
+
+      - name: Cleanup preview infrastructure
+        run: |
+          echo "Cleaning up preview environment for PR ${{ github.event.number }}..."
+
+          # Stop the preview service or scale it down
+          aws ecs update-service \
+            --cluster "renbooks-preview-cluster" \
+            --service "renbooks-preview-service-${{ steps.preview-id.outputs.preview-id }}" \
+            --desired-count 0 || echo "No preview service found to cleanup"
+
+          # Clean up any preview-specific resources
+          echo "✅ Preview cleanup completed"
+
+      - name: Comment on closed PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `🧹 **Preview Environment Cleaned Up**\n\nThe preview environment for this PR has been successfully cleaned up and is no longer accessible.`
+            })

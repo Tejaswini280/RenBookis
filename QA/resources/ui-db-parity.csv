@@ -1,0 +1,26 @@
+Page,Subpage,Form,UI Field,DB Table.Column,DB Type,Null/Default,Index/FK,Validation (FE/BE/DB),Status,Notes
+Resources,Overview Stats,-,Team Capacity,-,-,-,-,-,Planned,Will show average allocation percentage from resource_allocations
+Resources,Overview Stats,-,Overallocated Count,-,-,-,-,-,Planned,Will count employees with >100% total allocation
+Resources,Overview Stats,-,Available Time,-,-,-,-,-,Planned,Will calculate from employee_capacity.available_hours - utilized_hours
+Resources,Allocation Matrix,-,Employee Name,employees.name,STRING,NOT NULL,-,Required validation,Planned,Join from employees table
+Resources,Allocation Matrix,-,Project Name,projects.name,STRING,NOT NULL,-,Required validation,Planned,Join from projects table
+Resources,Allocation Matrix,-,Allocation %,resource_allocations.allocation_percentage,INTEGER,NOT NULL (1-100),INDEX,Min 1, max 100,Planned,Direct mapping with percentage validation
+Resources,Allocation Matrix,-,Start Date,resource_allocations.start_date,DATE,NOT NULL,INDEX,Required, date validation,Planned,Direct mapping
+Resources,Allocation Matrix,-,End Date,resource_allocations.end_date,DATE,NULL,INDEX,Optional, date validation,Planned,Direct mapping with end >= start
+Resources,Allocation Matrix,-,Status,resource_allocations.status,STRING,NOT NULL ('active'),INDEX,Enum validation,Planned,Direct mapping with status badge
+Resources,Allocation Matrix,-,Notes,resource_allocations.notes,STRING,NULL,-,Optional, text validation,Planned,Direct mapping
+Resources,Create Allocation Form,Allocation Form,Employee,resource_allocations.employee_id,STRING,NOT NULL,FK + INDEX,Required, exists validation,Planned,Dropdown with employee search
+Resources,Create Allocation Form,Allocation Form,Project,resource_allocations.project_id,STRING,NOT NULL,FK + INDEX,Required, exists validation,Planned,Dropdown with project filter
+Resources,Create Allocation Form,Allocation Form,Allocation %,resource_allocations.allocation_percentage,INTEGER,NOT NULL (1-100),-,Required, 1-100 validation,Planned,Number input with slider option
+Resources,Create Allocation Form,Allocation Form,Start Date,resource_allocations.start_date,DATE,NOT NULL,-,Required, date picker,Planned,Date picker with calendar
+Resources,Create Allocation Form,Allocation Form,End Date,resource_allocations.end_date,DATE,NULL,-,Optional, date picker,Planned,Date picker with calendar
+Resources,Create Allocation Form,Allocation Form,Notes,resource_allocations.notes,STRING,NULL,-,Optional, textarea,Planned,Multi-line text input
+Resources,Capacity Management,-,Employee Name,employees.name,STRING,NOT NULL,-,Required validation,Planned,Join from employees table
+Resources,Capacity Management,-,Period,employee_capacity.period_start + period_end,DATE + DATE,NOT NULL,-,Required validation,Planned,Date range display
+Resources,Capacity Management,-,Available Hours,employee_capacity.available_hours,INTEGER,NOT NULL (160),-,Required, positive integer,Planned,Direct mapping
+Resources,Capacity Management,-,Utilized Hours,employee_capacity.utilized_hours,INTEGER,NOT NULL (0),-,Required, positive integer,Planned,Calculated from allocations
+Resources,Capacity Management,-,Remaining Hours,-,-,-,-,Calculated field,Planned,available - utilized calculation
+Resources,Filter Controls,-,Employee Filter,-,-,-,-,Text search,Planned,Client-side filtering
+Resources,Filter Controls,-,Project Filter,-,-,-,-,Text search,Planned,Client-side filtering
+Resources,Filter Controls,-,Date Range,-,-,-,-,Date range picker,Planned,Client-side date filtering
+Resources,Filter Controls,-,Status Filter,resource_allocations.status,STRING,-,INDEX,Enum options,Planned,Dropdown with status options

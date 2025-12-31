@@ -1,0 +1,101 @@
+UI Element,UI Field,DB Table,DB Column,Data Type,Transformation,Validation,Required,Notes
+Page Header,Page Title,Static,"Work Tracking",string,None,None,true,Static page title
+Page Header,Page Description,Static,"Monitor login/logout times and work session duration",string,None,None,true,Static description
+User Filter,Selected User ID,UI State,selectedUserId,string,None,validUserId(),false,Admin-only, empty for all users
+Summary Cards,Total Sessions Count,session_summary,calculated,integer,formatNumber(),None,true,Aggregated from user_sessions
+Summary Cards,Total Duration,session_summary,calculated,integer,formatDuration(),None,true,SUM(duration_minutes)
+Summary Cards,Average Session,session_summary,calculated,decimal,formatDuration(),None,true,AVG(duration_minutes)
+Date Filters,Start Date,UI State,startDate,string,None,isValidDate(),false,Optional filter parameter
+Date Filters,End Date,UI State,endDate,string,None,isValidDate(),false,Optional filter parameter
+Session Cards,Session ID,user_sessions,id,varchar(255),None,isValidUUID(),true,Unique session identifier
+Session Cards,Login Time,user_sessions,login_time,timestamp,toLocaleDateString(),isValidDate(),true,Formatted date/time display
+Session Cards,Logout Time,user_sessions,logout_time,timestamp,toLocaleDateString(),isValidDate(),false,Null displays as "Still active"
+Session Cards,Total Duration,user_sessions,duration_minutes,integer,formatDuration(),min: 0,true,Hours and minutes format
+Session Cards,Active Time,user_sessions,active_duration_minutes,integer,formatDuration(),min: 0,false,Optional active time display
+Session Cards,Location,user_sessions,geo_location_*,varchar,string,formatLocation(),None,false,City/Region/Country combination
+Session Cards,Distance,user_sessions,distance_km,decimal,toFixed(1) + 'km',min: 0,false,Optional distance display
+Session Cards,Device Info,user_sessions,device_*,varchar,string,formatDeviceInfo(),None,false,Browser on OS format
+Session Cards,IP Address,user_sessions,ip_address,varchar(45),None,isValidIP(),false,Monospace display
+Session Cards,Status Badge,user_sessions,is_active,boolean,conditionalBadge(),None,true,"Active" or "Completed"
+Session Cards,Correction Badge,user_sessions,corrected_by,varchar(255),conditionalBadge('warning'),None,false,"Corrected" when corrected_by exists
+Session Cards,Correction Reason,user_sessions,correction_reason,text,None,length <= 1000,false,Displayed in yellow notice box
+Session Cards,User Name,user_sessions,user.name,varchar,string,None,length: 1-100,true,Joined from users table
+Session Cards,User Email,user_sessions,user.email,varchar,string,None,validEmail(),true,Joined from users table
+Active Sessions,Session Count,UI State,activeSessions.length,integer,None,None,true,Array length calculation
+Active Sessions,Remote Workers Count,UI State,filteredCount,integer,None,None,true,Filtered mobile device count
+Active Sessions,Locations Count,UI State,uniqueCities.size,integer,None,None,true,Unique city count
+Active Sessions,Session ID,user_sessions,id,varchar(255),None,isValidUUID(),true,Real-time active session
+Active Sessions,Login Time,user_sessions,login_time,timestamp,formatHHMM(),isValidDate(),true,Time-only display
+Active Sessions,Location,user_sessions,geo_location_*,varchar,string,formatLocation(),None,false,Formatted city/region
+Active Sessions,Device Type,user_sessions,device_type,enum,conditionalIcon(),validDeviceType(),false,Desktop/Mobile icon
+Active Sessions,Device Info,user_sessions,device_browser + device_os,varchar,string,formatDeviceInfo(),None,false,Browser on OS
+Active Sessions,User Name,user_sessions,user.name,varchar,string,None,length: 1-100,true,Joined display
+Active Sessions,User Email,user_sessions,user.email,varchar,string,None,validEmail(),true,Joined display
+Active Sessions,User Avatar,user_sessions,user.avatar,varchar,string,defaultAvatar(),None,false,Fallback to generic avatar
+Active Sessions,Company Name,user_sessions,company.name,varchar,string,None,length: 1-100,true,Joined display
+Edit Modal,Logout Time,user_sessions,logout_time,timestamp,toDatetimeLocal(),isValidDate(),false,Optional datetime input
+Edit Modal,Duration,user_sessions,duration_minutes,integer,None,min: 0,false,Optional manual override
+Edit Modal,Correction Reason,user_sessions,correction_reason,text,None,length: 1-500,true,Required for all corrections
+Pagination,Current Page,UI State,page,integer,min: 1,None,true,Pagination state management
+Pagination,Items Per Page,UI State,limit,integer,20,None,true,Fixed at 20 items
+Pagination,Total Pages,UI State,totalPages,integer,calculated,None,true,Server-provided pagination data
+Loading States,Session Loading,user_sessions,query,boolean,None,None,false,API request in progress
+Loading States,Active Loading,user_sessions,active_query,boolean,None,None,false,Active sessions polling
+Empty States,No Sessions,user_sessions,count,integer,0,None,false,Zero session count
+Empty States,No Active Sessions,user_sessions,active_count,integer,0,None,false,Zero active session count
+Tab Navigation,Active Tab,UI State,activeTab,string,enumValues(),validTab(),true,"history" or "active"
+User List,User ID,users,id,varchar(255),None,isValidUUID(),true,For admin filtering
+User List,User Name,users,name,varchar,string,None,length: 1-100,true,Display name
+User List,User Email,users,email,varchar,string,None,validEmail(),true,Contact email
+Geolocation,Country,user_sessions,geo_location_country,varchar(100),None,length <= 100,false,ISO country name
+Geolocation,City,user_sessions,geo_location_city,varchar(100),None,length <= 100,false,City name
+Geolocation,Region,user_sessions,geo_location_region,varchar(100),None,length <= 100,false,State/province
+Geolocation,Timezone,user_sessions,geo_location_timezone,varchar(50),None,length <= 50,false,Timezone identifier
+Geolocation,Latitude,user_sessions,geo_location_latitude,decimal(10,8),None,range: -90 to 90,false,GPS coordinate
+Geolocation,Longitude,user_sessions,geo_location_longitude,decimal(11,8),None,range: -180 to 180,false,GPS coordinate
+Device Info,Browser,user_sessions,device_browser,varchar(50),None,length <= 50,false,Browser name
+Device Info,OS,user_sessions,device_os,varchar(50),None,length <= 50,false,Operating system
+Device Info,Device Type,user_sessions,device_type,enum,None,validEnum(),false,Desktop/Mobile/Tablet
+Device Info,Screen Resolution,user_sessions,device_screen_resolution,varchar(20),None,length <= 20,false,Width x Height
+Device Info,User Agent,user_sessions,user_agent,text,None,length <= 1000,false,Full user agent string
+Session Metadata,Created At,user_sessions,created_at,timestamp,None,None,true,Audit timestamp
+Session Metadata,Updated At,user_sessions,updated_at,timestamp,None,None,true,Modification timestamp
+Session Metadata,Company ID,user_sessions,company_id,varchar(255),None,isValidUUID(),true,Tenant isolation
+Correction Audit,Corrected By,user_sessions,corrected_by,varchar(255),None,isValidUUID(),false,Admin user ID
+Correction Audit,Correction Reason,user_sessions,correction_reason,text,None,length: 1-1000,false,Required explanation
+Correction Audit,Correction Timestamp,session_corrections,correction_timestamp,timestamp,None,None,true,Detailed audit record
+Activity Tracking,Activity Type,session_activity,activity_type,enum,None,validEnum(),true,Page view/action/idle/active
+Activity Tracking,Activity Data,session_activity,activity_data,json,None,None,false,Structured metadata
+Activity Tracking,Activity Timestamp,session_activity,timestamp,timestamp,None,None,true,When activity occurred
+Activity Tracking,Activity Duration,session_activity,duration_seconds,integer,min: 0,false,How long activity lasted
+Activity Tracking,Page URL,session_activity,url,varchar(500),None,length <= 500,false,Current page URL
+Real-time Updates,Polling Interval,UI State,interval,integer,30000,None,true,30-second refresh for active sessions
+Real-time Updates,Last Update,UI State,lastUpdate,timestamp,None,None,false,Client-side timestamp
+Responsive Design,Mobile Layout,user_sessions,*,mixed,conditionalClasses(),None,true,Breakpoint-based layouts
+Theme Support,Dark Mode,user_sessions,*,mixed,themeClasses(),None,true,Dark theme adaptations
+Accessibility,ARIA Labels,user_sessions,*,mixed,None,None,true,Screen reader support
+Keyboard Navigation,Focus Order,user_sessions,*,mixed,None,None,true,Logical tab sequence
+Performance,Pagination Limit,user_sessions,limit,integer,20,None,true,Fixed page size
+Performance,Query Timeout,user_sessions,query,integer,30000,None,true,30-second timeout
+Caching,Active Sessions,user_sessions,active,object,30s TTL,None,false,Short-term cache
+Caching,User List,users,list,object,300s TTL,None,false,Medium-term cache
+Error Handling,API Errors,user_sessions,*,mixed,toastMessage(),None,true,User-friendly error display
+Error Handling,Network Errors,user_sessions,*,mixed,retryLogic(),None,true,Automatic retry logic
+Validation,Date Ranges,user_sessions,login_time,timestamp,logicalOrder(),None,true,Start before end validation
+Validation,Duration,user_sessions,duration_minutes,integer,positiveNumber(),None,false,Must be positive
+Validation,Location Data,user_sessions,geo_location_*,mixed,coordinateValidation(),None,false,GPS coordinate checks
+Security,IP Address,user_sessions,ip_address,varchar(45),None,validIP(),false,IPv4/IPv6 validation
+Security,Data Masking,user_sessions,sensitive,mixed,maskData(),None,false,Sensitive data protection
+Compliance,GDPR Retention,user_sessions,age,integer,365,None,true,1-year retention policy
+Compliance,Audit Trail,user_sessions,changes,mixed,immutableLog(),None,true,All modifications logged
+Compliance,Data Export,user_sessions,*,mixed,jsonExport(),None,false,User data portability
+Analytics,Session Metrics,user_sessions,calculated,mixed,aggregateStats(),None,true,Usage analytics
+Analytics,Geographic,user_sessions,geo_location_*,mixed,countryStats(),None,true,Location-based insights
+Analytics,Device Usage,user_sessions,device_*,mixed,deviceStats(),None,true,Platform adoption metrics
+Analytics,Time Patterns,user_sessions,login_time,timestamp,hourlyStats(),None,true,Usage time analysis
+Future Features,Bulk Corrections,user_sessions,multiple,object,None,None,false,Planned multi-session editing
+Future Features,Real-time WebSocket,user_sessions,live,object,None,None,false,Planned live updates
+Future Features,Advanced Filtering,user_sessions,complex,object,None,None,false,Planned complex queries
+Future Features,Export Reports,user_sessions,reports,object,None,None,false,Planned data export
+Future Features,Anomaly Detection,user_sessions,patterns,object,None,None,false,Planned AI analysis
+Future Features,Integration APIs,user_sessions,external,object,None,None,false,Planned third-party integration

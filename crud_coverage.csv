@@ -1,0 +1,41 @@
+Entity,Operation,API Endpoint,UI Path,RBAC Required,Create Endpoint,Read Endpoint,Update Endpoint,Delete Endpoint,Search/Filter,Status,Critical Gaps,Soft vs Hard Delete,Real-time Events
+Expense,Create,POST /api/expenses,/expenses,Admin/Accountant/Employee/Manager,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ expense:created
+Expense,Read,GET /api/expenses,/expenses,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ expense:updated
+Expense,Update,PATCH /api/expenses/:id,/expenses,Owner or elevated,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ expense:deleted
+Expense,Delete,DELETE /api/expenses/:id,/expenses,Admin/Accountant/Manager,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ expense:deleted
+Employee,Create,POST /api/employees,/employees,Admin/Manager/HR/Accountant,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,⚠️ Partial,Missing realtime events,Status-based (Terminated),❌ Missing events
+Employee,Read,GET /api/employees,/employees,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,⚠️ Partial,Missing realtime events,Status-based (Terminated),❌ Missing events
+Employee,Update,PATCH /api/employees/:id,/employees,Admin/Manager/HR/Accountant,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,⚠️ Partial,Missing realtime events,Status-based (Terminated),❌ Missing events
+Employee,Delete,DELETE /api/employees/:id,/employees,Admin,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,⚠️ Partial,Missing realtime events,Status-based (Terminated),❌ Missing events
+LeaveRequest,Create,POST /api/employees/leave,/employees,leave:create permission,✅ Implemented,✅ Implemented,❌ Missing,✅ Implemented,✅ Implemented,❌ Broken,Missing PATCH endpoint,Hard Delete,✅ leave:created
+LeaveRequest,Read,GET /api/employees,/employees,Company-scoped,✅ Implemented,✅ Implemented,❌ Missing,✅ Implemented,✅ Implemented,❌ Broken,Missing PATCH endpoint,Hard Delete,✅ leave:created
+LeaveRequest,Update,PATCH /api/employees/leave/:id,/employees,Admin/Manager/HR,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,Endpoint tested and working,Hard Delete,✅ leave:updated events
+LeaveRequest,Delete,DELETE /api/employees/leave/:id,/employees,Admin/Manager/HR,✅ Implemented,✅ Implemented,❌ Missing,✅ Implemented,✅ Implemented,❌ Broken,Missing PATCH endpoint,Hard Delete,✅ leave:deleted
+Project,Create,POST /api/projects,/projects,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ project:created
+Project,Read,GET /api/projects,/projects,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ project:updated
+Project,Update,PATCH /api/projects/:id,/projects,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ project:deleted
+Project,Delete,DELETE /api/projects/:id,/projects,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ project:deleted
+TimeEntry,Create,POST /api/time,/time-tracking,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ time:created
+TimeEntry,Read,GET /api/time,/time-tracking,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ time:updated
+TimeEntry,Update,PATCH /api/time/:id,/time-tracking,Owner permissions,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ time:approved
+TimeEntry,Delete,DELETE /api/time/:id,/time-tracking,Owner permissions,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ time:deleted
+Client,Create,POST /api/billing/clients,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ client:created
+Client,Read,GET /api/billing,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ client:updated
+Client,Update,PATCH /api/billing/clients/:id,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+Client,Delete,DELETE /api/billing/clients/:id,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+Invoice,Create,POST /api/billing/invoices,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ invoice:created
+Invoice,Read,GET /api/billing,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,✅ invoice:updated
+Invoice,Update,PATCH /api/billing/invoices/:id,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+Invoice,Delete,DELETE /api/billing/invoices/:id,/billing,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+File,Create,POST /api/files/upload,/documents,Company-scoped,✅ Implemented,✅ Implemented,❌ Missing,✅ Implemented,⚠️ Partial,⚠️ Partial,No update endpoint + search broken,Hard Delete,❌ Missing events
+File,Read,GET /api/files/list,/documents,Company-scoped,✅ Implemented,✅ Implemented,❌ Missing,✅ Implemented,⚠️ Partial,⚠️ Partial,No update endpoint + search broken,Hard Delete,❌ Missing events
+File,Update,None,/documents,Owner permissions,❌ Missing,❌ Missing,❌ Missing,❌ Missing,❌ Missing,❌ Broken,No update endpoint,Hard Delete,❌ Missing events
+File,Delete,DELETE /api/files/:id,/documents,Owner permissions,✅ Implemented,✅ Implemented,❌ Missing,✅ Implemented,⚠️ Partial,⚠️ Partial,No update endpoint + search broken,Hard Delete,❌ Missing events
+Category,Create,POST /api/expenses/categories,/expenses,Admin/Accountant/Manager,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+Category,Read,GET /api/expenses/categories,/expenses,Company-scoped,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+Category,Update,PATCH /api/expenses/categories/:id,/expenses,Admin/Accountant/Manager,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+Category,Delete,DELETE /api/expenses/categories/:id,/expenses,Admin/Accountant/Manager,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+User,Create,POST /api/users,/settings,SuperAdmin,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+User,Read,GET /api/users/me,/settings,Authenticated user,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+User,Update,PATCH /api/users/me,/settings,Authenticated user,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events
+User,Delete,DELETE /api/users/:id,/settings,SuperAdmin,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Implemented,✅ Complete,None,Hard Delete,❌ Missing events

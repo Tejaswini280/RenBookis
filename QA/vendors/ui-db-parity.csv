@@ -1,0 +1,49 @@
+Page,Subpage,Form,UI Field,DB Table.Column,DB Type,Null/Default,Index/FK,Validation (FE/BE/DB),Status,Notes
+Vendors,Dashboard Stats,-,Total Vendors,-,-,-,-,-,Calculated,Count from vendors table where company_id matches
+Vendors,Dashboard Stats,-,Pending Bills,-,-,-,-,-,Calculated,Count from bills table where status='pending'
+Vendors,Dashboard Stats,-,Overdue Bills,-,-,-,-,-,Calculated,Count from bills table where status='overdue' or due_date < today
+Vendors,Dashboard Stats,-,Monthly Spending,-,-,-,-,-,Calculated,Sum of payments.amount for current month
+Vendors,Vendors Tab,Vendor List,Vendor Name,vendors.name,TEXT,NOT NULL,INDEX + UNIQUE,Required, 2-100 chars,OK,Direct mapping with company-scoped uniqueness
+Vendors,Vendors Tab,Vendor List,Vendor Email,vendors.email,TEXT,NOT NULL,INDEX + UNIQUE + FK,Required, email format, unique per company,OK,Direct mapping with validation
+Vendors,Vendors Tab,Vendor List,Vendor Phone,vendors.phone,TEXT,NULL,-,Optional, phone format,OK,Direct mapping
+Vendors,Vendors Tab,Vendor List,Payment Terms,vendors.payment_terms,INTEGER,NOT NULL (30),INDEX,Required, 0-365 days,OK,Direct mapping in days
+Vendors,Vendors Tab,Vendor List,Vendor Status,vendors.status,TEXT,NOT NULL ('active'),INDEX,Required, enum validation,OK,Direct mapping with badge display
+Vendors,Vendors Tab,Vendor List,Services,vendors.services,TEXT[],NULL,-,Optional, array validation,OK,Direct mapping as tags
+Vendors,Vendors Tab,Vendor List,Bill Count,-,-,-,-,-,Calculated,Count from bills table where vendor_id matches
+Vendors,Vendors Tab,Vendor Form,Vendor Name,vendors.name,TEXT,NOT NULL,-,Required, 2-100 chars, unique per company,OK,Form input with validation
+Vendors,Vendors Tab,Vendor Form,Vendor Email,vendors.email,TEXT,NOT NULL,-,Required, email format, unique per company,OK,Form input with validation
+Vendors,Vendors Tab,Vendor Form,Phone,vendors.phone,TEXT,NULL,-,Optional, phone format,OK,Form input with validation
+Vendors,Vendors Tab,Vendor Form,Address,vendors.address,TEXT,NULL,-,Optional, text validation,OK,Textarea input
+Vendors,Vendors Tab,Vendor Form,Payment Terms,vendors.payment_terms,INTEGER,NOT NULL (30),-,Required, 0-365,OK,Number input with validation
+Vendors,Vendors Tab,Vendor Form,Services,vendors.services,TEXT[],NULL,-,Optional, array input,OK,Multi-select or tag input
+Vendors,Vendors Tab,Vendor Form,Status,vendors.status,TEXT,NOT NULL ('active'),-,Required, active/inactive enum,OK,Select dropdown
+Vendors,Bills Tab,Bills Table,Bill Number,bills.bill_number,TEXT,NOT NULL,INDEX + UNIQUE,Required, unique per company,OK,Direct mapping
+Vendors,Bills Tab,Bills Table,Vendor Name,vendors.name,TEXT,NOT NULL,-,Required via FK,-,OK,Join from vendors table
+Vendors,Bills Tab,Bills Table,Amount,bills.amount,DECIMAL(12,2),NOT NULL,-,Required, >0,OK,Direct mapping with currency formatting
+Vendors,Bills Tab,Bills Table,Tax Rate,bills.tax_rate,DECIMAL(5,2),NULL,-,Optional, 0-100%,OK,Direct mapping with percentage
+Vendors,Bills Tab,Bills Table,Tax Amount,bills.tax_amount,DECIMAL(12,2),NULL,-,Calculated,-,OK,Computed: amount * (tax_rate/100)
+Vendors,Bills Tab,Bills Table,Total,bills.total,DECIMAL(12,2),NOT NULL,-,Required, >= amount,OK,Direct mapping or calculated
+Vendors,Bills Tab,Bills Table,Due Date,bills.due_date,DATE,NOT NULL,INDEX,Required, future date,OK,Direct mapping with date formatting
+Vendors,Bills Tab,Bills Table,Status,bills.status,TEXT,NOT NULL ('pending'),INDEX,Required, enum validation,OK,Direct mapping with status badge
+Vendors,Bills Tab,Bill Form,Vendor,bills.vendor_id,TEXT,NOT NULL,FK + INDEX,Required, exists in vendors,OK,Select dropdown with vendor list
+Vendors,Bills Tab,Bill Form,Bill Number,bills.bill_number,TEXT,NOT NULL,-,Required, unique per company,OK,Auto-generated or manual input
+Vendors,Bills Tab,Bill Form,Description,bills.description,TEXT,NULL,-,Optional, text validation,OK,Textarea input
+Vendors,Bills Tab,Bill Form,Amount,bills.amount,DECIMAL(12,2),NOT NULL,-,Required, >0,OK,Number input with currency
+Vendors,Bills Tab,Bill Form,Tax Rate,bills.tax_rate,DECIMAL(5,2),NULL,-,Optional, 0-100,OK,Number input with percentage
+Vendors,Bills Tab,Bill Form,Due Date,bills.due_date,DATE,NOT NULL,-,Required, >= today,OK,Date picker with validation
+Vendors,Bills Tab,Bill Form,Status,bills.status,TEXT,NOT NULL ('pending'),-,Required, enum options,OK,Select dropdown
+Vendors,Bills Tab,Bill Form,Notes,bills.notes,TEXT,NULL,-,Optional, text validation,OK,Textarea input
+Vendors,Bills Tab,Payment Form,Bill ID,payments.bill_id,TEXT,NOT NULL,FK + INDEX,Required, bill exists and unpaid,OK,Hidden field from context
+Vendors,Bills Tab,Payment Form,Amount,payments.amount,DECIMAL(12,2),NOT NULL,-,Required, >0, <= bill total,OK,Number input with validation
+Vendors,Bills Tab,Payment Form,Payment Method,payments.payment_method,TEXT,NOT NULL,-,Required, enum validation,OK,Select dropdown
+Vendors,Bills Tab,Payment Form,Payment Date,payments.payment_date,DATE,NOT NULL (today),-,Required, <= today +1,OK,Date picker with validation
+Vendors,Bills Tab,Payment Form,Reference Number,payments.reference_number,TEXT,NULL,-,Optional, unique per bill,OK,Text input
+Vendors,Bills Tab,Payment Form,Notes,payments.notes,TEXT,NULL,-,Optional, text validation,OK,Textarea input
+Vendors,Bills Tab,Bulk Operations,-,Selected Bills,-,-,-,-,In-memory,-,Client-side selection state
+Vendors,Bills Tab,Bulk Operations,Bulk Action,-,-,-,-,-,Client-side,-,Action selection for bulk operations
+Vendors,Bills Tab,Bulk Operations,Action Data,-,-,-,-,-,Client-side,-,Additional data for bulk actions
+Vendors,Search Filters,-,Search Term,-,-,-,-,-,Client-side,-,Text search across multiple fields
+Vendors,Search Filters,-,Status Filter,-,-,-,-,-,Client-side,-,Dropdown filter for status
+Vendors,Payments Tab,-,Payment History,-,-,-,-,-,Planned,-,Future implementation
+Vendors,Real-time Updates,-,Bill Updates,-,-,-,-,-,WebSocket,-,Real-time bill status updates
+Vendors,Real-time Updates,-,Bill Creation,-,-,-,-,-,WebSocket,-,Real-time bill creation notifications

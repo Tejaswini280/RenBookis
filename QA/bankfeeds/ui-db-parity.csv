@@ -1,0 +1,77 @@
+UI Element,UI Field,DB Table,DB Column,Data Type,Transformation,Validation,Required,Notes
+Page Header,Page Title,Static,"Bank Feeds",string,None,None,true,Static page title
+Page Header,Page Description,Static,"Import transactions, define rules, and reconcile expenses",string,None,None,true,Static description
+Status Filter,Status Dropdown Value,bank_transactions,status,ENUM('Unreconciled', 'Matched', 'Ignored'),None,status IN ('Unreconciled', 'Matched', ''),false,Empty string shows all
+Transactions Table,Date Column,bank_transactions,date,date,formatDate(),isValidDate(),true,Formatted as locale date string
+Transactions Table,Description Column,bank_transactions,description,text,None,length <= 1000,true,Transaction description/details
+Transactions Table,Amount Column,bank_transactions,amount,decimal(15,2),formatCurrency(),isValidAmount(),true,Right-aligned, includes currency symbol
+Transactions Table,Currency,bank_transactions,currency,varchar(3),None,validCurrencyCode(),true,ISO 4217 currency code
+Transactions Table,Category Column,bank_transactions,merchant or account,varchar(255),coalesceDisplay(),None,false,Shows merchant || account || '—'
+Transactions Table,Status Column,bank_transactions,status,ENUM,string,None,true,Display as-is
+Transactions Table,Actions Column,bank_transactions,status,ENUM,conditionalButtons(),None,true,Match/Unmatch buttons based on status
+Pagination,Page Info,Calculated,"Page {page} of {totalPages}",string,calculatePages(),None,true,Derived from page/total count
+Pagination,Previous Button,Calculated,page > 1,boolean,None,None,false,Disabled when page <= 1
+Pagination,Next Button,Calculated,page < totalPages,boolean,None,None,false,Disabled when at last page
+Rules Grid,Priority Display,bank_rules,priority,integer,None,min: 1,true,Display as "Priority {priority}"
+Rules Grid,Match Text,bank_rules,match_text,varchar(500),None,length <= 500,true,Display as "Match: {matchText}"
+Rules Grid,Category Display,bank_rules,category,varchar(100),defaultDisplay('—'),None,false,Display as "Category: {category || '—'}"
+File Upload,File Input,bank_transactions (bulk),N/A,file,.csv extension only,isValidCSV(),true,Client-side validation only
+Match Button,Button State,bank_transactions,status,ENUM,showWhen('Unreconciled'),None,false,Only shown for unreconciled transactions
+Unmatch Button,Button State,bank_transactions,status,ENUM,showWhen('Matched'),None,false,Only shown for matched transactions
+Loading State,Table Content,bank_transactions (query),N/A,boolean,None,None,false,Shows "Loading..." when isLoading=true
+Empty State,Table Content,bank_transactions (query),count = 0,boolean,None,None,false,Shows "No transactions" when no data
+Refresh Button,Button State,N/A,N/A,boolean,None,None,true,Always enabled, triggers manual reload
+Upload Button,Button State,N/A,N/A,boolean,None,None,true,Always enabled, triggers file picker
+Status Badge,Visual Indicator,bank_transactions,status,ENUM,colorMapping(),None,true,Color coding for status values
+Date Formatting,Display Format,bank_transactions,date,date,toLocaleDateString(),isValidDate(),true,Locale-specific date formatting
+Currency Formatting,Display Format,bank_transactions,amount + currency,decimal + varchar,formatCurrency(),isValidAmount(),true,Includes symbol and 2 decimal places
+Merchant Display,Display Logic,bank_transactions,merchant, varchar(255),coalesce(account, '—'),None,false,Fallback to account if no merchant
+Account Display,Display Logic,bank_transactions,account,varchar(255),coalesce(merchant, '—'),None,false,Fallback to merchant if no account
+Transaction ID,Hidden Reference,bank_transactions,id,varchar(255),None,isValidUUID(),true,Used for match/unmatch operations
+Company ID,Security Context,bank_transactions,company_id,varchar(255),None,isValidUUID(),true,Tenant isolation, not displayed
+Created At,Audit Field,bank_transactions,created_at,timestamp,None,None,true,Not displayed in UI
+Updated At,Audit Field,bank_transactions,updated_at,timestamp,None,None,true,Not displayed in UI
+Matched Expense ID,Relationship,bank_transactions,matched_expense_id,varchar(255),None,isValidUUID() OR NULL,false,Null for unreconciled transactions
+Rule ID,Hidden Reference,bank_rules,id,varchar(255),None,isValidUUID(),true,Used for rule identification
+Rule Priority,Sort Order,bank_rules,priority,integer,None,min: 1, max: 100,true,Lower numbers = higher priority
+Rule Company ID,Security Context,bank_rules,company_id,varchar(255),None,isValidUUID(),true,Tenant isolation, not displayed
+Rule Project ID,Relationship,bank_rules,project_id,varchar(255),None,isValidUUID() OR NULL,false,Optional project assignment
+Rule Active Flag,Filter Condition,bank_rules,is_active,boolean,None,None,true,Only active rules displayed
+Rule Created At,Audit Field,bank_rules,created_at,timestamp,None,None,true,Not displayed in UI
+Rule Updated At,Audit Field,bank_rules,updated_at,timestamp,None,None,true,Not displayed in UI
+Page Size,Pagination,bank_transactions (query),50,integer,None,None,true,Hardcoded to 50 items per page
+Page Number,Pagination,UI State,page,integer,min: 1,None,true,Current page in pagination
+Total Count,Pagination,bank_transactions (query),count,integer,None,None,true,Total records for pagination calculation
+Filter Status,Query Parameter,UI State,status,string,enumValues(),None,false,Applied to transaction queries
+Search Term,Missing Feature,UI State,searchTerm,string,None,None,false,Not implemented in current UI
+Sort Order,Missing Feature,UI State,sortOrder,string,None,None,false,Not implemented in current UI
+Bulk Actions,Missing Feature,UI State,selectedIds,array,None,None,false,Not implemented in current UI
+Export Function,Missing Feature,N/A,N/A,boolean,None,None,false,Not implemented in current UI
+Rule Management,Missing Feature,N/A,N/A,boolean,None,None,false,Rules displayed read-only, no CRUD
+Real-time Updates,Missing Feature,N/A,N/A,boolean,None,None,false,No WebSocket or polling implemented
+Error Boundaries,Error Handling,N/A,N/A,boolean,None,None,false,No error boundary components
+Offline Support,Missing Feature,N/A,N/A,boolean,None,None,false,No service worker or caching
+Accessibility,ARIA Labels,N/A,N/A,boolean,None,None,false,Limited accessibility features
+Keyboard Navigation,Tab Order,N/A,N/A,boolean,None,None,false,Basic keyboard support only
+Screen Reader,Announcements,N/A,N/A,boolean,None,None,false,Limited screen reader support
+Theme Support,Dark Mode,N/A,N/A,boolean,None,None,true,Dark theme classes implemented
+Responsive Design,Breakpoints,N/A,N/A,boolean,None,None,true,Responsive grid layouts
+Loading Skeleton,Missing Feature,N/A,N/A,boolean,None,None,false,No skeleton loading components
+Toast Notifications,Missing Feature,N/A,N/A,boolean,None,None,false,Uses browser alerts instead
+Confirmation Dialogs,Missing Feature,N/A,N/A,boolean,None,None,false,No confirmation for destructive actions
+Progress Indicators,Missing Feature,N/A,N/A,boolean,None,None,false,No progress bars for long operations
+Data Export,Missing Feature,N/A,N/A,boolean,None,None,false,No export functionality
+Advanced Filtering,Missing Feature,N/A,N/A,boolean,None,None,false,Limited to status filter only
+Column Sorting,Missing Feature,N/A,N/A,boolean,None,None,false,No sortable table columns
+Column Visibility,Missing Feature,N/A,N/A,boolean,None,None,false,Fixed column layout
+Infinite Scroll,Missing Feature,N/A,N/A,boolean,None,None,false,Pagination-based loading
+Virtual Scrolling,Missing Feature,N/A,N/A,boolean,None,None,false,No virtualization for large datasets
+Data Caching,Missing Feature,N/A,N/A,boolean,None,None,false,No client-side caching
+Optimistic Updates,Missing Feature,N/A,N/A,boolean,None,None,false,No optimistic UI updates
+Auto-save,Missing Feature,N/A,N/A,boolean,None,None,false,No auto-save functionality
+Undo/Redo,Missing Feature,N/A,N/A,boolean,None,None,false,No undo functionality
+Audit Trail,Missing Feature,reconciliation_matches,N/A,boolean,None,None,false,No UI for match history
+Match Confidence,Missing Feature,reconciliation_matches,confidence_score,decimal,None,None,false,Not displayed in UI
+Match Reason,Missing Feature,reconciliation_matches,match_reason,text,None,None,false,Not displayed in UI
+Match Timestamp,Missing Feature,reconciliation_matches,matched_at,timestamp,None,None,false,Not displayed in UI
+Match User,Missing Feature,reconciliation_matches,matched_by,varchar,None,None,false,Not displayed in UI

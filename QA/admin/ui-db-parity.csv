@@ -1,0 +1,27 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Total Companies Count,Company.id (COUNT),INTEGER,NOT NULL,Y,Y,No,None - Simple aggregation
+Active Companies Count,Company.id (COUNT with activity filter),INTEGER,CALCULATED,Y,Y,No,None - Activity-based calculation
+Total Users Count,User.id (COUNT),INTEGER,NOT NULL,Y,Y,No,None - Simple aggregation
+Active Users Count,User.id (COUNT with login filter),INTEGER,CALCULATED,Y,Y,No,None - Login-based calculation
+Total SuperAdmins Count,User.isSuperAdmin (COUNT true),INTEGER,DEFAULT false,Y,Y,No,None - Boolean filter
+Total Revenue Sum,Invoice.total (SUM WHERE status='Paid'),DECIMAL,Y,Y,No,None - Financial aggregation
+Company Name,Company.name,VARCHAR,NOT NULL,Y,Y,No,None - Direct field mapping
+Company Tax ID,Company.taxId,VARCHAR,NULL,Y,Y,No,None - Optional field mapping
+Company Address,Company.address,VARCHAR,NULL,Y,Y,No,None - Optional field mapping
+Company Currency,Company.currency,VARCHAR,DEFAULT 'USD',Y,Y,No,None - Direct field mapping
+Company Timezone,Company.timezone,VARCHAR,DEFAULT 'America/Los_Angeles',Y,Y,No,None - Direct field mapping
+Company Industry,Company.industry,VARCHAR,NULL,Y,Y,No,None - Optional field mapping
+Company Require Approval,Company.requireApproval,BOOLEAN,DEFAULT true,Y,Y,No,None - Boolean field mapping
+Company Require Receipts,Company.requireReceipts,BOOLEAN,DEFAULT false,Y,Y,No,None - Boolean field mapping
+Company Auto Approve Under,Company.autoApproveUnder,DECIMAL,NULL,Y,Y,No,None - Optional decimal mapping
+User Name,User.name,VARCHAR,NOT NULL,Y,Y,No,None - Direct field mapping
+User Email,User.email,VARCHAR UNIQUE,NOT NULL,Y,Y,No,None - Direct field mapping
+User Is SuperAdmin,User.isSuperAdmin,BOOLEAN,DEFAULT false,Y,Y,No,None - Boolean field mapping
+User Company Name,Company.name (via User.companyId),VARCHAR,JOIN,Y,Y,No,None - Foreign key join
+User Last Login,User.lastLogin,DATETIME,NULL,Y,Y,No,None - Optional datetime mapping
+User Created Date,User.createdAt,DATETIME,DEFAULT now(),Y,Y,No,None - Auto-timestamp mapping
+Company Growth Chart,Company.createdAt (GROUP BY month),TIME SERIES,CALCULATED,Y,Y,No,None - Time-based aggregation
+User Growth Chart,User.createdAt (GROUP BY month),TIME SERIES,CALCULATED,Y,Y,No,None - Time-based aggregation
+Revenue By Month Chart,Invoice.total (SUM WHERE status='Paid' GROUP BY month),TIME SERIES,CALCULATED,Y,Y,No,None - Financial time series
+Recent Companies List,Company.createdAt (ORDER BY DESC LIMIT 5),LIST,CALCULATED,Y,Y,No,None - Recent records query
+Recent Users List,User.createdAt (ORDER BY DESC LIMIT 5),LIST,CALCULATED,Y,Y,No,None - Recent records query

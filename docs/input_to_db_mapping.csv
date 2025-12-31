@@ -1,0 +1,83 @@
+Form,Field,Input_Type,FE_Validation,BE_Validation,DB_Mapping,Status,Notes
+Expense_Form,amount,number,z.number().positive().max(999999.99),Number(amount) > 0 && amount <= 999999.99,Expense.amount|Decimal(12,2)|NOT NULL,✅ OK,Full validation alignment
+Expense_Form,currency,select,z.enum(['USD','EUR','GBP','INR','CAD','AUD']),['USD','EUR','GBP','INR','CAD','AUD'].includes(),Expense.currency|String|DEFAULT 'USD',✅ OK,Enum validation consistent
+Expense_Form,fxRate,number,z.number().positive().max(1000),Number(fxRate) > 0 && fxRate <= 1000,Expense.fxRate|Decimal(12,6)|DEFAULT 1,✅ OK,Auto-fetched from API
+Expense_Form,category,select,z.string().min(1).max(100),String(category).length > 0 && length <= 100,Expense.category|String|NOT NULL,✅ OK,AI suggestions included
+Expense_Form,description,text,z.string().min(1).max(255),String(description).length > 0 && length <= 255,Expense.description|String|NOT NULL,✅ OK,OCR auto-fill support
+Expense_Form,date,date,z.string().refine(validDate && !future),new Date(date).isValid() && date <= today,Expense.date|DateTime|NOT NULL,✅ OK,Past/future validation
+Expense_Form,merchant,text,z.string().max(100).optional(),String(merchant).length <= 100,Expense.merchant|String|NULLABLE,✅ OK,OCR extraction
+Expense_Form,paymentMethod,select,z.string().min(1).max(50),paymentMethods.includes(),Expense.paymentMethod|String|NOT NULL,✅ OK,Corporate/Reimbursement
+Expense_Form,notes,textarea,z.string().max(500).optional(),String(notes).length <= 500,Expense.notes|String|NULLABLE,✅ OK,Optional context
+Expense_Form,receiptUrl,file,File validation (PNG/JPG/PDF <10MB),File type/size checks,File.url|String|NULLABLE,✅ OK,S3 upload + OCR
+Expense_Form,employeeId,hidden,Auto-set from auth,user.employeeId validation,Expense.employeeId|String|NOT NULL,✅ OK,Multi-tenant isolation
+Expense_Form,companyId,hidden,Auto-set from auth,user.companyId,Expense.companyId|String|NOT NULL,✅ OK,Company-scoped data
+Expense_Form,projectId,select,z.string().cuid().optional(),project belongs to company,Expense.projectId|String|NULLABLE,✅ OK,Optional association
+Employee_Form,name,text,z.string().min(2).max(100).regex(namePattern),Name format validation,Employee.name|String|NOT NULL,✅ OK,Name restrictions
+Employee_Form,email,email,z.string().email().max(255),Email uniqueness per company,Employee.email|String|UNIQUE(companyId),✅ OK,Company-scoped uniqueness
+Employee_Form,position,text,z.string().min(1).max(100),Required field validation,Employee.position|String|NOT NULL,✅ OK,Job title required
+Employee_Form,department,select,z.string().min(1).max(50),Department exists in company,Employee.department|String|NOT NULL,✅ OK,Dynamic department list
+Employee_Form,salary,number,z.number().positive().max(999999.99),Positive amount validation,Employee.salary|Decimal(12,2)|NOT NULL,✅ OK,Compensation amount
+Employee_Form,hireDate,date,z.string().refine(validPastDate),Past date validation,Employee.hireDate|DateTime|NOT NULL,✅ OK,Employment start date
+Employee_Form,status,select,z.enum(['Active','Inactive','Terminated','On Leave']),Status transition validation,Employee.status|String|NOT NULL,✅ OK,Employment status
+Employee_Form,phone,tel,z.string().regex(phonePattern).max(20),Phone format validation,Employee.phone|String|NULLABLE,✅ OK,Contact information
+Employee_Form,address,text,z.string().max(255),Address length validation,Employee.address|String|NULLABLE,✅ OK,Physical address
+Employee_Form,dateOfBirth,date,z.string().refine(age 18-100),Age range validation,Employee.dateOfBirth|DateTime|NULLABLE,✅ OK,Personal information
+Employee_Form,emergencyContactName,text,z.string().min(2).max(100),Contact name validation,Employee.emergencyContactName|String|NULLABLE,✅ OK,Emergency contact details
+Employee_Form,healthInsurance,checkbox,z.boolean(),Boolean validation,Employee.healthInsurance|Boolean|DEFAULT false,✅ OK,Benefits enrollment
+Employee_Form,education,array,Complex nested validation,Education data validation,EmployeeEducation.*|Multiple fields|CASCADE DELETE,✅ OK,Related table management
+Employee_Form,professional,array,Complex nested validation,Professional history validation,EmployeeProfessional.*|Multiple fields|CASCADE DELETE,✅ OK,Career history tracking
+Project_Form,name,text,z.string().min(1).max(100),Required field validation,Project.name|String|NOT NULL,✅ OK,Project title
+Project_Form,description,textarea,z.string().max(500),Length validation,Project.description|String|NULLABLE,✅ OK,Project details
+Project_Form,startDate,date,z.string().refine(validDate),Date validation,Project.startDate|DateTime|NOT NULL,✅ OK,Project timeline
+Project_Form,endDate,date,z.string().refine(validDate),After start date,Project.endDate|DateTime|NULLABLE,✅ OK,Cross-field validation
+Project_Form,budget,number,z.number().positive().max(99999999.99),Budget amount validation,Project.budget|Decimal(12,2)|NULLABLE,✅ OK,Financial planning
+Project_Form,status,select,z.enum(['Planning','Active','On Hold','Completed','Cancelled']),Status transition validation,Project.status|String|DEFAULT 'Planning',✅ OK,Project lifecycle
+Project_Form,clientId,select,z.string().cuid(),Client exists in company,Project.clientId|String|NULLABLE,✅ OK,Foreign key constraint
+Project_Form,managerId,select,z.string().cuid(),Employee exists in company,Project.managerId|String|NULLABLE,✅ OK,Project ownership
+Invoice_Form,invoiceNumber,text,z.string().regex(/^[A-Z0-9\-]+$/).max(50),Uniqueness per company,Invoice.invoiceNumber|String|UNIQUE(companyId),✅ OK,Auto-generated numbering
+Invoice_Form,clientId,select,z.string().uuid(),Client exists and active,Invoice.clientId|String|NOT NULL,✅ OK,Foreign key relationship
+Invoice_Form,issueDate,date,z.string().refine(validPastDate),Past date validation,Invoice.issueDate|DateTime|NOT NULL,✅ OK,Invoice creation date
+Invoice_Form,dueDate,date,z.string().refine(afterIssueDate),After issue date,Invoice.dueDate|DateTime|NOT NULL,✅ OK,Cross-field validation
+Invoice_Form,taxRate,number,z.number().min(0).max(100),Tax rate validation,Invoice.taxRate|Decimal(5,2)|DEFAULT 0,✅ OK,Tax calculation
+Invoice_Form,status,select,z.enum(['Draft','Sent','Paid','Overdue','Cancelled']),Status workflow validation,Invoice.status|String|DEFAULT 'Draft',✅ OK,Invoice lifecycle
+Invoice_Form,items,array,Complex nested validation,Item total calculations,InvoiceItem.*|Multiple fields|CASCADE DELETE,✅ OK,Line item management
+Client_Form,name,text,z.string().min(1).max(100),Required field validation,Client.name|String|NOT NULL,✅ OK,Client company name
+Client_Form,email,email,z.string().email().max(255),Email uniqueness per company,Client.email|String|UNIQUE(companyId),✅ OK,Primary contact email
+Client_Form,phone,tel,z.string().regex(phonePattern).max(20),Phone format validation,Client.phone|String|NULLABLE,✅ OK,Contact phone number
+Client_Form,taxId,text,z.string().refine(validTaxId),Tax ID format validation,Client.taxId|String|NULLABLE,✅ OK,EIN/SSN/VAT validation
+Client_Form,paymentTerms,number,z.number().min(0).max(365),Payment terms validation,Client.paymentTerms|Int|NOT NULL,✅ OK,Days for payment
+Client_Form,status,select,z.enum(['Active','Inactive','Archived']),Status validation,Client.status|String|DEFAULT 'Active',✅ OK,Client relationship status
+Time_Entry_Form,date,date,z.string().refine(validPastDate),Past/future date validation,TimeEntry.date|DateTime|NOT NULL,✅ OK,Work date
+Time_Entry_Form,startTime,time,z.string().regex(timePattern),Time format validation,TimeEntry.startTime|DateTime|NULLABLE,✅ OK,Work start time
+Time_Entry_Form,endTime,time,z.string().regex(timePattern),After start time,TimeEntry.endTime|DateTime|NULLABLE,✅ OK,Work end time
+Time_Entry_Form,hours,number,z.number().positive().max(24),Hours calculation validation,TimeEntry.hours|Decimal(5,2)|NOT NULL,✅ OK,Calculated or manual
+Time_Entry_Form,description,text,z.string().min(1).max(500),Required description,TimeEntry.description|String|NULLABLE,✅ OK,Work description
+Time_Entry_Form,category,select,z.enum(['Development','Design','Meeting','Planning','Testing','Documentation','Other']),Category validation,TimeEntry.category|String|NULLABLE,✅ OK,Work category
+Time_Entry_Form,billable,checkbox,z.boolean(),Boolean validation,TimeEntry.billable|Boolean|DEFAULT true,✅ OK,Billable status
+Time_Entry_Form,projectId,select,z.string().cuid(),Project exists and active,TimeEntry.projectId|String|NULLABLE,✅ OK,Project association
+Leave_Request_Form,type,select,z.enum(['Vacation','Sick','Personal','Maternity','Paternity','Bereavement','Other']),Leave type validation,LeaveRequest.type|String|NOT NULL,✅ OK,Leave category
+Leave_Request_Form,startDate,date,z.string().refine(futureDate),Future date validation,LeaveRequest.startDate|DateTime|NOT NULL,✅ OK,Leave start date
+Leave_Request_Form,endDate,date,z.string().refine(afterStartDate),After start date,LeaveRequest.endDate|DateTime|NOT NULL,✅ OK,Leave end date
+Leave_Request_Form,reason,textarea,z.string().min(10).max(500),Reason length validation,LeaveRequest.reason|String|NOT NULL,✅ OK,Leave justification
+Leave_Request_Form,days,number,z.number().positive().max(365),Days calculation validation,LeaveRequest.days|Int|NOT NULL,✅ OK,Auto-calculated days
+Company_Settings_Form,name,text,z.string().min(1).max(100),Required field validation,Company.name|String|NOT NULL,✅ OK,Company legal name
+Company_Settings_Form,domain,text,z.string().regex(domainPattern),Domain format validation,Company.domain|String|NULLABLE,✅ OK,Company domain
+Company_Settings_Form,taxId,text,z.string().refine(validTaxId),Tax ID format validation,Company.taxId|String|NULLABLE,✅ OK,Company tax identifier
+Company_Settings_Form,address,text,z.string().max(255),Address length validation,Company.address|String|NULLABLE,✅ OK,Company address
+Company_Settings_Form,currency,select,z.enum(['USD','EUR','GBP','INR','CAD','AUD']),Currency validation,Company.currency|String|DEFAULT 'USD',✅ OK,Base currency
+Company_Settings_Form,timezone,select,z.string().regex(timezonePattern),Timezone validation,Company.timezone|String|DEFAULT 'America/Los_Angeles',✅ OK,Company timezone
+Employees,Position,text,Employee.position,TEXT,≤ 100 chars,Zod required,Prisma length check,✅ OK,Job title validation
+Employees,Phone,text,Employee.phone,TEXT,≤ 20 chars,Zod optional,Prisma length check,✅ OK,E.164 format support
+Employees,Address,textarea,Employee.address,TEXT,≤ 255 chars,Zod optional,Prisma length check,✅ OK,Multi-line address
+Projects,Name,text,Project.name,TEXT,≤ 100 chars,Zod required,Prisma length check,✅ OK,Unique within company
+Projects,Description,textarea,Project.description,TEXT,≤ 500 chars,Zod optional,Prisma length check,✅ OK,Rich text formatting
+Projects,Start_Date,date,Project.startDate,TIMESTAMP,Future allowed,Zod date validation,Prisma date constraint,✅ OK,Planning phase support
+Projects,End_Date,date,Project.endDate,TIMESTAMP,≥ start_date,Zod cross-field validation,Prisma date constraint,✅ OK,Milestone tracking
+Projects,Budget,number,Project.budget,DECIMAL(12,2),≥ 0,Zod optional,Prisma decimal constraint,✅ OK,Currency-aware budgeting
+Projects,Client,select,Project.clientId,TEXT,FK to Client,Zod optional,Prisma FK constraint,✅ OK,Client relationship
+Time_Tracking,Employee,select,TimeEntry.employeeId,TEXT,FK to Employee,Zod required,Prisma FK constraint,✅ OK,Auto-populate from auth
+Time_Tracking,Project,select,TimeEntry.projectId,TEXT,FK to Project,Zod optional,Prisma FK constraint,✅ OK,Billable project selection
+Time_Tracking,Date,date,TimeEntry.date,TIMESTAMP,≤ today,Zod date validation,Prisma date constraint,✅ OK,Work date validation
+Time_Tracking,Start_Time,time,TimeEntry.startTime,TIMESTAMP,Business hours,Zod time validation,Prisma time constraint,✅ OK,8-hour workday limit
+Time_Tracking,End_Time,time,TimeEntry.endTime,TIMESTAMP,> start_time,Zod cross-field validation,Prisma time constraint,✅ OK,Overtime calculation
+Time_Tracking,Hours,number,TimeEntry.hours,DECIMAL(5,2),> 0 ≤ 24,Zod range validation,Prisma decimal constraint,✅ OK,Decimal hour precision

@@ -1,0 +1,17 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Project Name,Project.name,VARCHAR,NOT NULL,Y,Y,No,None - Direct field mapping
+Project Description,Project.description,VARCHAR,NULL,Y,Y,No,None - Direct field mapping
+Start Date,Project.startDate,DATETIME,NOT NULL,Y,Y,No,None - Direct field mapping
+End Date,Project.endDate,DATETIME,NULL,Y,Y,No,None - Direct field mapping
+Project Status,Project.status,VARCHAR,DEFAULT 'Planning',Y,Y,No,None - Direct field mapping with defaults
+Project Budget,Project.budget,DECIMAL(12,2),NULL,Y,Y,No,None - Direct field mapping
+Client ID,Project.clientId,VARCHAR,NULL,Y,Y,No,None - Foreign key relationship
+Project Manager ID,Project.managerId,VARCHAR,NULL,Y,Y,No,None - Foreign key relationship
+Project Assignments Count,ProjectAssignment (COUNT),INTEGER,CALCULATED,Y,Y,No,None - Aggregation from related table
+Time Entries Count,TimeEntry (COUNT via projectId),INTEGER,CALCULATED,Y,Y,No,None - Aggregation from related table
+Expenses Count,Expense (COUNT via projectId),INTEGER,CALCULATED,Y,Y,No,None - Aggregation from related table
+Assignment Employee Name,ProjectAssignment.employee.name,VARCHAR,JOIN,Y,Y,No,None - Joined from Employee table
+Assignment Role,ProjectAssignment.role,VARCHAR,NOT NULL,Y,Y,No,None - Direct field mapping
+Assignment Allocation,ProjectAssignment.allocation,DECIMAL(5,2),DEFAULT 100,Y,Y,No,None - Direct field mapping
+Client Name,Client.name,VARCHAR,JOIN,Y,Y,No,None - Joined from Client table
+Employee Name (Manager),Employee.name,VARCHAR,JOIN,Y,Y,No,None - Joined from Employee table

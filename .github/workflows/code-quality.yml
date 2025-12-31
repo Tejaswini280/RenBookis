@@ -1,0 +1,285 @@
+name: Code Quality & Coverage
+
+on:
+  push:
+    branches: [ "dev", "main" ]
+  pull_request:
+    branches: [ "dev", "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+env:
+  NODE_VERSION: 20
+
+jobs:
+  code-quality:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Install additional dev tools
+        run: |
+          npm install -g typescript@latest
+          npm install -g eslint@latest
+          npm install -g prettier@latest
+
+      - name: Check TypeScript types (strict)
+        run: |
+          npx tsc --noEmit --strict --noUnusedLocals --noUnusedParameters
+          echo "✅ TypeScript strict type checking passed"
+
+      - name: Check server TypeScript types
+        working-directory: server
+        run: |
+          npx tsc --noEmit --strict --noUnusedLocals --noUnusedParameters
+          echo "✅ Server TypeScript strict type checking passed"
+
+      - name: Advanced ESLint checks
+        run: |
+          npx eslint . --ext .ts,.tsx,.js,.jsx \
+            --max-warnings 0 \
+            --format json \
+            --output-file eslint-results.json || true
+
+          # Check for critical issues
+          if [ -f eslint-results.json ]; then
+            CRITICAL_COUNT=$(cat eslint-results.json | jq '[.[] | select(.severity == 2)] | length')
+            WARNING_COUNT=$(cat eslint-results.json | jq '[.[] | select(.severity == 1)] | length')
+
+            echo "🔍 ESLint Results:"
+            echo "  Critical: $CRITICAL_COUNT"
+            echo "  Warnings: $WARNING_COUNT"
+
+            if [ "$CRITICAL_COUNT" -gt 0 ]; then
+              echo "❌ Critical ESLint issues found"
+              cat eslint-results.json | jq '.[] | select(.severity == 2) | "\(.filePath):\(.line):\(.column) \(.message)"'
+              exit 1
+            fi
+          fi
+
+      - name: Check code formatting with Prettier
+        run: |
+          npx prettier --check "**/*.{ts,tsx,js,jsx,json,md}" --ignore-path .gitignore
+          echo "✅ Code formatting is correct"
+
+      - name: Check for console.log statements
+        run: |
+          CONSOLE_COUNT=$(grep -r "console\." --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" . --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=dist | grep -v "eslint-disable" | wc -l)
+
+          if [ "$CONSOLE_COUNT" -gt 10 ]; then
+            echo "⚠️  Found $CONSOLE_COUNT console statements in production code"
+            echo "Please remove debug console statements before production"
+            exit 1
+          fi
+
+          echo "✅ Console statement count is acceptable ($CONSOLE_COUNT)"
+
+      - name: Check bundle size
+        run: |
+          npm run build
+          BUNDLE_SIZE=$(du -sh dist/assets/ | cut -f1)
+          echo "📦 Bundle size: $BUNDLE_SIZE"
+
+          # Warn if bundle is over 5MB
+          BUNDLE_BYTES=$(du -b dist/assets/ | cut -f1)
+          if [ "$BUNDLE_BYTES" -gt 5242880 ]; then
+            echo "⚠️  Bundle size is over 5MB. Consider code splitting or optimization."
+          fi
+
+      - name: Check for TODO comments
+        run: |
+          TODO_COUNT=$(grep -r "TODO\|FIXME\|XXX" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" . --exclude-dir=node_modules --exclude-dir=.git | wc -l)
+          echo "📝 Found $TODO_COUNT TODO/FIXME comments"
+
+          if [ "$TODO_COUNT" -gt 20 ]; then
+            echo "⚠️  High number of TODO comments ($TODO_COUNT). Consider addressing them."
+          fi
+
+      - name: Generate code quality report
+        run: |
+          echo "## 📊 Code Quality Report" > code-quality-report.md
+          echo "" >> code-quality-report.md
+          echo "### ✅ Quality Checks Passed" >> code-quality-report.md
+          echo "- TypeScript strict type checking" >> code-quality-report.md
+          echo "- ESLint with zero critical issues" >> code-quality-report.md
+          echo "- Prettier code formatting" >> code-quality-report.md
+          echo "- Console statement count check" >> code-quality-report.md
+          echo "- Bundle size analysis" >> code-quality-report.md
+          echo "" >> code-quality-report.md
+
+          echo "### 📈 Code Metrics" >> code-quality-report.md
+          echo "- **Bundle Size:** $(du -sh dist/assets/ 2>/dev/null | cut -f1 || echo 'N/A')" >> code-quality-report.md
+          echo "- **TypeScript Files:** $(find src server -name "*.ts" -o -name "*.tsx" | wc -l)" >> code-quality-report.md
+          echo "- **Test Files:** $(find . -name "*.test.*" -o -name "*.spec.*" | grep -v node_modules | wc -l)" >> code-quality-report.md
+          echo "" >> code-quality-report.md
+
+      - name: Upload code quality artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-quality-report-${{ github.run_id }}
+          path: |
+            code-quality-report.md
+            eslint-results.json
+
+      - name: Comment code quality results on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let report = '## 📊 Code Quality Report\n\n';
+
+            if (fs.existsSync('code-quality-report.md')) {
+              report += fs.readFileSync('code-quality-report.md', 'utf8');
+            }
+
+            report += '\n\n✅ **All code quality checks passed!** The code meets our quality standards.';
+            report += '\n\n📊 **Full Report:** [Download Code Quality Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: report
+            });
+
+  test-coverage:
+    name: Test Coverage Analysis
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: renbooks_coverage_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Setup test database
+        working-directory: server
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/renbooks_coverage_test
+
+      - name: Run frontend tests with coverage
+        run: |
+          npm run test -- --coverage --coverageReporters=json --coverageReporters=text --coverageReporters=lcov
+
+      - name: Run backend tests with coverage
+        working-directory: server
+        run: |
+          npm run test -- --coverage --coverageReporters=json --coverageReporters=text --coverageReporters=lcov
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/renbooks_coverage_test
+
+      - name: Generate coverage report
+        run: |
+          echo "## 📊 Test Coverage Report" > coverage-report.md
+          echo "" >> coverage-report.md
+
+          # Frontend coverage
+          if [ -f "coverage/coverage-summary.json" ]; then
+            FRONTEND_COVERAGE=$(cat coverage/coverage-summary.json | jq '.total.lines.pct')
+            echo "### 🎨 Frontend Coverage: ${FRONTEND_COVERAGE}%" >> coverage-report.md
+            echo "\`\`\`" >> coverage-report.md
+            cat coverage/coverage-summary.json | jq '.total' >> coverage-report.md
+            echo "\`\`\`" >> coverage-report.md
+          fi
+
+          # Backend coverage
+          if [ -f "server/coverage/coverage-summary.json" ]; then
+            BACKEND_COVERAGE=$(cat server/coverage/coverage-summary.json | jq '.total.lines.pct')
+            echo "" >> coverage-report.md
+            echo "### ⚙️ Backend Coverage: ${BACKEND_COVERAGE}%" >> coverage-report.md
+            echo "\`\`\`" >> coverage-report.md
+            cat server/coverage/coverage-summary.json | jq '.total' >> coverage-report.md
+            echo "\`\`\`" >> coverage-report.md
+          fi
+
+          # Overall assessment
+          echo "" >> coverage-report.md
+          echo "### 📈 Coverage Assessment" >> coverage-report.md
+          if [ -f "coverage/coverage-summary.json" ] && [ -f "server/coverage/coverage-summary.json" ]; then
+            FRONTEND=$(cat coverage/coverage-summary.json | jq '.total.lines.pct')
+            BACKEND=$(cat server/coverage/coverage-summary.json | jq '.total.lines.pct')
+
+            if (( $(echo "$FRONTEND >= 80" | bc -l) )) && (( $(echo "$BACKEND >= 80" | bc -l) )); then
+              echo "✅ **Excellent coverage!** Both frontend and backend exceed 80%." >> coverage-report.md
+            elif (( $(echo "$FRONTEND >= 70" | bc -l) )) && (( $(echo "$BACKEND >= 70" | bc -l) )); then
+              echo "👍 **Good coverage.** Both frontend and backend are above 70%." >> coverage-report.md
+            else
+              echo "⚠️ **Coverage needs improvement.** Target is 80% for both frontend and backend." >> coverage-report.md
+            fi
+          fi
+
+      - name: Upload coverage artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-${{ github.run_id }}
+          path: |
+            coverage/
+            server/coverage/
+            coverage-report.md
+
+      - name: Check minimum coverage thresholds
+        run: |
+          if [ -f "coverage/coverage-summary.json" ]; then
+            FRONTEND_COVERAGE=$(cat coverage/coverage-summary.json | jq '.total.lines.pct')
+            if (( $(echo "$FRONTEND_COVERAGE < 70" | bc -l) )); then
+              echo "❌ Frontend coverage too low: $FRONTEND_COVERAGE% (minimum: 70%)"
+              exit 1
+            fi
+          fi
+
+          if [ -f "server/coverage/coverage-summary.json" ]; then
+            BACKEND_COVERAGE=$(cat server/coverage/coverage-summary.json | jq '.total.lines.pct')
+            if (( $(echo "$BACKEND_COVERAGE < 70" | bc -l) )); then
+              echo "❌ Backend coverage too low: $BACKEND_COVERAGE% (minimum: 70%)"
+              exit 1
+            fi
+          fi
+
+          echo "✅ Coverage requirements met"

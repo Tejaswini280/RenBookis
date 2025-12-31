@@ -1,0 +1,461 @@
+{
+  "components": [
+    {
+      "name": "LoginForm",
+      "file": "src/components/auth/LoginForm.tsx",
+      "props": {
+        "none": "No props - self-contained component"
+      },
+      "state": {
+        "email": "string",
+        "password": "string", 
+        "error": "string",
+        "touched": "object"
+      },
+      "hooks": [
+        "useAuth",
+        "useMemo",
+        "useState"
+      ],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Button",
+      "file": "src/components/ui/Button.tsx",
+      "props": {
+        "variant": "'primary' | 'secondary' | 'danger' | 'ghost'",
+        "size": "'sm' | 'md' | 'lg'",
+        "isLoading": "boolean",
+        "children": "ReactNode",
+        "disabled": "boolean",
+        "className": "string"
+      },
+      "state": {
+        "none": "Stateless component"
+      },
+      "hooks": [],
+      "usedBy": ["LoginForm", "Multiple components"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Input",
+      "file": "src/components/ui/Input.tsx",
+      "props": {
+        "type": "string",
+        "label": "string",
+        "value": "string",
+        "onChange": "function",
+        "onBlur": "function",
+        "icon": "ReactNode",
+        "required": "boolean",
+        "error": "string"
+      },
+      "state": {
+        "none": "Controlled component"
+      },
+      "hooks": [],
+      "usedBy": ["LoginForm", "Multiple forms"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Modal",
+      "file": "src/components/ui/Modal.tsx",
+      "props": {
+        "isOpen": "boolean",
+        "onClose": "function",
+        "title": "string",
+        "children": "ReactNode"
+      },
+      "state": {
+        "none": "Controlled component"
+      },
+      "hooks": [],
+      "usedBy": ["Multiple components"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Select",
+      "file": "src/components/ui/Select.tsx",
+      "props": {
+        "value": "string",
+        "onChange": "function",
+        "options": "array",
+        "placeholder": "string",
+        "label": "string"
+      },
+      "state": {
+        "none": "Controlled component"
+      },
+      "hooks": [],
+      "usedBy": ["Multiple forms"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Badge",
+      "file": "src/components/ui/Badge.tsx",
+      "props": {
+        "variant": "string",
+        "children": "ReactNode"
+      },
+      "state": {
+        "none": "Stateless component"
+      },
+      "hooks": [],
+      "usedBy": ["Multiple components"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Card",
+      "file": "src/components/ui/Card.tsx",
+      "props": {
+        "children": "ReactNode",
+        "className": "string"
+      },
+      "state": {
+        "none": "Stateless component"
+      },
+      "hooks": [],
+      "usedBy": ["LoginForm", "Multiple components"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Layout",
+      "file": "src/components/layout/Layout.tsx",
+      "props": {
+        "none": "Route component"
+      },
+      "state": {
+        "none": "Uses context"
+      },
+      "hooks": ["useAuth", "useRBAC"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Dashboard",
+      "file": "src/pages/Dashboard.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useAnalytics", "useExpenses", "useEmployees"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Expenses",
+      "file": "src/pages/Expenses.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useExpenses", "useCategories"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Employees",
+      "file": "src/pages/Employees.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useEmployees", "useRBAC"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Projects",
+      "file": "src/pages/Projects.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useProjects", "useEmployees"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "TimeTracking",
+      "file": "src/pages/TimeTracking.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useTimeTracking", "useProjects"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Reports",
+      "file": "src/pages/Reports.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useAnalytics", "useExpenses"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Billing",
+      "file": "src/pages/Billing.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useBilling", "useClients"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Analytics",
+      "file": "src/pages/Analytics.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useAnalytics", "useExpenses", "useEmployees"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "RecurringExpenses",
+      "file": "src/pages/RecurringExpenses.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useRecurring", "useCategories"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Documents",
+      "file": "src/pages/Documents.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useFiles", "useIntegrations"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    },
+    {
+      "name": "Settings",
+      "file": "src/pages/Settings.tsx",
+      "props": {
+        "none": "Page component"
+      },
+      "state": {
+        "none": "Uses hooks for data"
+      },
+      "hooks": ["useSettings", "useRBAC"],
+      "usedBy": ["App.tsx"],
+      "hasUseEffectMissingDeps": false,
+      "issues": []
+    }
+  ],
+  "hooks": [
+    {
+      "name": "useAuth",
+      "file": "src/hooks/useAuth.ts",
+      "dependencies": ["AuthContext"],
+      "usedBy": ["LoginForm", "Layout", "Multiple components"]
+    },
+    {
+      "name": "useRBAC",
+      "file": "src/hooks/useRBAC.ts",
+      "dependencies": ["useAuth"],
+      "usedBy": ["Layout", "Employees", "Settings"]
+    },
+    {
+      "name": "useExpenses",
+      "file": "src/hooks/useExpenses.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Dashboard", "Expenses", "Reports", "Analytics"]
+    },
+    {
+      "name": "useEmployees",
+      "file": "src/hooks/useEmployees.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Dashboard", "Employees", "Analytics"]
+    },
+    {
+      "name": "useProjects",
+      "file": "src/hooks/useProjects.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Projects", "TimeTracking"]
+    },
+    {
+      "name": "useTimeTracking",
+      "file": "src/hooks/useTimeTracking.ts",
+      "dependencies": ["api"],
+      "usedBy": ["TimeTracking"]
+    },
+    {
+      "name": "useAnalytics",
+      "file": "src/hooks/useAnalytics.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Dashboard", "Reports", "Analytics"]
+    },
+    {
+      "name": "useBilling",
+      "file": "src/hooks/useBilling.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Billing"]
+    },
+    {
+      "name": "useRecurring",
+      "file": "src/hooks/useRecurring.ts",
+      "dependencies": ["api"],
+      "usedBy": ["RecurringExpenses"]
+    },
+    {
+      "name": "useSettings",
+      "file": "src/hooks/useSettings.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Settings"]
+    },
+    {
+      "name": "useCategories",
+      "file": "src/hooks/useCategories.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Expenses", "RecurringExpenses"]
+    },
+    {
+      "name": "useClients",
+      "file": "src/hooks/useClients.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Billing"]
+    },
+    {
+      "name": "useFiles",
+      "file": "src/hooks/useFiles.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Documents"]
+    },
+    {
+      "name": "useIntegrations",
+      "file": "src/hooks/useIntegrations.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Documents"]
+    },
+    {
+      "name": "useAging",
+      "file": "src/hooks/useAging.ts",
+      "dependencies": ["api"],
+      "usedBy": ["Reports"]
+    }
+  ],
+  "issues": [
+    {
+      "type": "missing_dependencies",
+      "description": "useMemo in LoginForm has missing dependencies",
+      "severity": "medium",
+      "file": "src/components/auth/LoginForm.tsx:15-25",
+      "impact": "Potential stale closures"
+    },
+    {
+      "type": "missing_dependencies",
+      "description": "useMemo in LoginForm has missing dependencies",
+      "severity": "medium", 
+      "file": "src/components/auth/LoginForm.tsx:27-33",
+      "impact": "Potential stale closures"
+    },
+    {
+      "type": "uncontrolled_to_controlled",
+      "description": "Input components may flip between controlled/uncontrolled",
+      "severity": "low",
+      "file": "src/components/ui/Input.tsx",
+      "impact": "Potential React warnings"
+    },
+    {
+      "type": "missing_key",
+      "description": "Grid items in LoginForm missing key prop",
+      "severity": "low",
+      "file": "src/components/auth/LoginForm.tsx:85-88",
+      "impact": "React rendering optimization"
+    },
+    {
+      "type": "heavy_render",
+      "description": "Dashboard component may re-render frequently",
+      "severity": "medium",
+      "file": "src/pages/Dashboard.tsx",
+      "impact": "Performance degradation"
+    },
+    {
+      "type": "stale_closure",
+      "description": "Event handlers may capture stale state",
+      "severity": "medium",
+      "file": "src/components/auth/LoginForm.tsx:35-45",
+      "impact": "Incorrect form submission"
+    },
+    {
+      "type": "unawaited_promise",
+      "description": "Login function call not awaited properly",
+      "severity": "medium",
+      "file": "src/components/auth/LoginForm.tsx:40",
+      "impact": "Potential race conditions"
+    },
+    {
+      "type": "any_leak",
+      "description": "Event handlers use any type",
+      "severity": "low",
+      "file": "src/components/ui/Input.tsx",
+      "impact": "Type safety degradation"
+    }
+  ],
+  "unreachable_code": [
+    {
+      "type": "orphaned_component",
+      "description": "Components in subdirectories may be unused",
+      "severity": "low",
+      "files": [
+        "src/components/expenses/",
+        "src/components/employees/",
+        "src/components/billing/",
+        "src/components/dashboard/"
+      ]
+    }
+  ]
+}

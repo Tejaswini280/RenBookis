@@ -1,0 +1,84 @@
+Page,Subpage,Form,UI Field,DB Table.Column,DB Type,Null/Default,Index/FK,Validation (FE/BE/DB),Status,Notes
+Dashboard,Stats Cards,Total Expenses,-,Expense.amount (aggregated),DECIMAL(12,2),NOT NULL,-,SUM aggregation,OK,Aggregated KPI from expenses table
+Dashboard,Stats Cards,This Month,-,Expense.date + Expense.amount,DATE + DECIMAL(12,2),NOT NULL,-,Date range filter + SUM,OK,Filtered aggregation by current month
+Dashboard,Stats Cards,Pending Approval,-,Expense.status,ExpenseStatus (enum),NOT NULL,INDEX,-,Enum validation,OK,Count of 'Pending' status expenses
+Dashboard,Stats Cards,Approved,-,Expense.status,ExpenseStatus (enum),NOT NULL,INDEX,-,Enum validation,OK,Count of 'Approved' status expenses
+Dashboard,Expense Chart,-,-,Expense.date + Expense.amount,DATETIME + DECIMAL(12,2),NOT NULL,-,Chart aggregation,OK,Monthly expense trends
+Dashboard,Recent Expenses,-,Expense.description,Expense.description,STRING,NOT NULL,-,Required validation,OK,Latest 5 expenses by date
+Expenses,Search & Filters,Search Input,-,-,-,-,-,Text search across multiple fields,OK,Client-side filtering
+Expenses,Search & Filters,Status Filter,-,Expense.status,ExpenseStatus (enum),NOT NULL,INDEX,-,Enum validation,OK,Filter by approval status
+Expenses,Search & Filters,Category Filter,-,Expense.category,STRING,NOT NULL,INDEX,-,Required validation,OK,Filter by expense category
+Expenses,Search & Filters,Employee Filter,-,Expense.employeeName,STRING,NOT NULL,INDEX,-,Text search,OK,Filter by employee name
+Expenses,Search & Filters,Date Start,-,Expense.date,DATETIME,NOT NULL,INDEX,-,Date validation,OK,Date range start filter
+Expenses,Search & Filters,Date End,-,Expense.date,DATETIME,NOT NULL,INDEX,-,Date validation,OK,Date range end filter
+Expenses,Table,Description,Expense.description,Expense.description,STRING,NOT NULL,-,Required, min 1 char,OK,Direct mapping
+Expenses,Table,Category,Expense.category,Expense.category,STRING,NOT NULL,INDEX,-,Required validation,OK,Direct mapping with badge display
+Expenses,Table,Amount,Expense.amount,Expense.amount,DECIMAL(12,2),NOT NULL,-,Min 0.01 validation,OK,Direct mapping with formatting
+Expenses,Table,Date,Expense.date,Expense.date,DATETIME,NOT NULL,INDEX,-,Date validation,OK,Direct mapping with formatting
+Expenses,Table,Employee,Expense.employeeName,Expense.employeeName,STRING,NOT NULL,INDEX,-,Required validation,OK,Direct mapping
+Expenses,Table,Status,Expense.status,Expense.status,ExpenseStatus (enum),NOT NULL,INDEX,-,Enum validation,OK,Direct mapping with color coding
+ExpenseForm,File Upload,Receipt Upload,-,Expense.receiptUrl,STRING,NULL,-,File validation (PNG/JPG/PDF <10MB),OK,File upload with OCR processing
+ExpenseForm,OCR Results,Amount Confidence,-,Expense.ocrConfidence (JSON),JSON,NULL,-,-,OK,AI confidence scoring
+ExpenseForm,OCR Results,Date Confidence,-,Expense.ocrConfidence (JSON),JSON,NULL,-,-,OK,AI confidence scoring
+ExpenseForm,OCR Results,Merchant Confidence,-,Expense.ocrConfidence (JSON),JSON,NULL,-,-,OK,AI confidence scoring
+ExpenseForm,OCR Results,Category Confidence,-,Expense.ocrConfidence (JSON),JSON,NULL,-,-,OK,AI confidence scoring
+ExpenseForm,Form Fields,Amount,Expense.amount,Expense.amount,DECIMAL(12,2),NOT NULL,-,Required, min 0.01, step 0.01,OK,Direct mapping with currency formatting
+ExpenseForm,Form Fields,Currency,Expense.currency,Expense.currency,STRING,NOT NULL (USD),-,Required, enum validation,OK,Direct mapping with FX rate calculation
+ExpenseForm,Form Fields,FX Rate,Expense.fxRate,Expense.fxRate,DECIMAL(12,6),NOT NULL (1),-,Optional, decimal validation,OK,Exchange rate for multi-currency
+ExpenseForm,Form Fields,Category,Expense.category,Expense.category,STRING,NOT NULL,-,Required, dynamic options,OK,Direct mapping with AI suggestions
+ExpenseForm,Form Fields,Date,Expense.date,Expense.date,DATETIME,NOT NULL,-,Required, date picker,OK,Direct mapping
+ExpenseForm,Form Fields,Payment Method,Expense.paymentMethod,Expense.paymentMethod,STRING,NOT NULL,-,Required, enum options,OK,Direct mapping
+ExpenseForm,Form Fields,Description,Expense.description,Expense.description,STRING,NOT NULL,-,Required, min 1 char,OK,Direct mapping
+ExpenseForm,Form Fields,Notes,Expense.notes,Expense.notes,STRING,NULL,-,Optional, text validation,OK,Direct mapping
+ExpenseForm,Category Management,Category Name,-,Category.name,STRING,NOT NULL,-,Required, unique per company,OK,Company-scoped category creation
+LoginForm,Authentication,Email,User.email,User.email,STRING (unique),NOT NULL,-,Required, email format, unique,OK,Direct mapping with authentication
+LoginForm,Authentication,Password,-,-,-,-,-,Required, min length,OK,Password verification (not stored in mapping)
+LoginForm,Authentication,Remember Me,-,-,-,-,-,Optional boolean,OK,Session persistence flag
+RegisterForm,Registration,Name,User.name,User.name,STRING,NOT NULL,-,Required, min length,OK,Direct mapping
+RegisterForm,Registration,Email,User.email,User.email,STRING (unique),NOT NULL,-,Required, email format, unique,OK,Direct mapping
+RegisterForm,Registration,Password,-,-,-,-,-,Required, strength validation,OK,Password hashing (not stored in mapping)
+RegisterForm,Registration,Confirm Password,-,-,-,-,-,Required, matches password,OK,Client-side validation only
+RegisterForm,Registration,Accept Terms,-,-,-,-,-,Required boolean,OK,Terms acceptance flag
+Employees,Table,Name,Employee.name,Employee.name,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+Employees,Table,Email,Employee.email,Employee.email,STRING (unique per company),NOT NULL,-,Required, email format, unique,OK,Direct mapping
+Employees,Table,Department,Employee.department,Employee.department,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+Employees,Table,Position,Employee.position,Employee.position,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+Employees,Table,Salary,Employee.salary,Employee.salary,DECIMAL(12,2),NOT NULL,-,Required, min 0,OK,Direct mapping with formatting
+Employees,Table,Hire Date,Employee.hireDate,Employee.hireDate,DATETIME,NOT NULL,-,Required, date validation,OK,Direct mapping
+Employees,Table,Status,Employee.status,Employee.status,STRING,NOT NULL,-,Required, enum validation,OK,Direct mapping
+Billing,Table,Invoice Number,Invoice.invoiceNumber,Invoice.invoiceNumber,STRING (unique per company),NOT NULL,-,Required, unique validation,OK,Direct mapping
+Billing,Table,Client,Invoice.clientId,Invoice.clientId,STRING,NOT NULL,FK,-,Required, exists validation,OK,Foreign key to Client
+Billing,Table,Issue Date,Invoice.issueDate,Invoice.issueDate,DATETIME,NOT NULL,-,Required, date validation,OK,Direct mapping
+Billing,Table,Due Date,Invoice.dueDate,Invoice.dueDate,DATETIME,NOT NULL,-,Required, date validation,OK,Direct mapping
+Billing,Table,Total,Invoice.total,Invoice.total,DECIMAL(12,2),NOT NULL,-,Calculated field,OK,Auto-calculated from items
+Vendors,Table,Name,Vendor.name,Vendor.name,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+Vendors,Table,Email,Vendor.email,Vendor.email,STRING (unique per company),NOT NULL,-,Required, email format, unique,OK,Direct mapping
+Vendors,Table,Payment Terms,Vendor.paymentTerms,Vendor.paymentTerms,INT,NOT NULL (30),-,Required, min 0,OK,Direct mapping
+Vendors,Table,Status,Vendor.status,Vendor.status,STRING,NOT NULL (Active),-,Required, enum validation,OK,Direct mapping
+Projects,Table,Name,Project.name,Project.name,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+Projects,Table,Description,Project.description,Project.description,STRING,NULL,-,Optional validation,OK,Direct mapping
+Projects,Table,Start Date,Project.startDate,Project.startDate,DATETIME,NOT NULL,-,Required, date validation,OK,Direct mapping
+Projects,Table,End Date,Project.endDate,Project.endDate,DATETIME,NULL,-,Optional, date validation,OK,Direct mapping
+Projects,Table,Status,Project.status,Project.status,STRING,NOT NULL (Active),-,Required, enum validation,OK,Direct mapping
+Projects,Table,Budget,Project.budget,Project.budget,DECIMAL(12,2),NULL,-,Optional, min 0,OK,Direct mapping
+TimeTracking,Table,Date,TimeEntry.date,TimeEntry.date,DATETIME,NOT NULL,-,Required, date validation,OK,Direct mapping
+TimeTracking,Table,Hours,TimeEntry.hours,TimeEntry.hours,DECIMAL(5,2),NOT NULL,-,Required, min 0, max 24,OK,Direct mapping
+TimeTracking,Table,Description,TimeEntry.description,TimeEntry.description,STRING,NULL,-,Optional validation,OK,Direct mapping
+TimeTracking,Table,Billable,TimeEntry.billable,TimeEntry.billable,BOOLEAN,NOT NULL (true),-,Required boolean,OK,Direct mapping
+BankIntegration,Table,Account Name,BankAccount.name,BankAccount.name,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+BankIntegration,Table,Institution,BankAccount.institutionName,BankAccount.institutionName,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+BankIntegration,Table,Balance,BankAccount.balance,BankAccount.balance,DECIMAL(12,2),NULL,-,Optional, decimal validation,OK,Direct mapping
+BankIntegration,Transactions,Description,BankTransaction.description,BankTransaction.description,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+BankIntegration,Transactions,Amount,BankTransaction.amount,BankTransaction.amount,DECIMAL(12,2),NOT NULL,-,Required, decimal validation,OK,Direct mapping
+BankIntegration,Transactions,Date,BankTransaction.date,BankTransaction.date,DATETIME,NOT NULL,-,Required, date validation,OK,Direct mapping
+BankIntegration,Transactions,Status,BankTransaction.status,BankTransaction.status,BankTxnStatus (enum),NOT NULL,-,Enum validation,OK,Direct mapping
+Settings,Profile,Name,User.name,User.name,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+Settings,Profile,Email,User.email,User.email,STRING (unique),NOT NULL,-,Required, email format, unique,OK,Direct mapping
+Settings,Profile,Avatar,User.avatar,User.avatar,STRING,NULL,-,Optional, URL validation,OK,Direct mapping
+RBACManagement,Roles,Name,RBACRole.name,RBACRole.name,STRING,NOT NULL,-,Required, unique per company,OK,Direct mapping
+RBACManagement,Roles,Description,RBACRole.description,RBACRole.description,STRING,NULL,-,Optional validation,OK,Direct mapping
+RBACManagement,Permissions,Resource,Permission.resource,Permission.resource,STRING,NOT NULL,-,Required, enum validation,OK,Direct mapping
+RBACManagement,Permissions,Action,Permission.action,Permission.action,STRING,NOT NULL,-,Required, enum validation,OK,Direct mapping
+SuperAdmin,Companies,Name,Company.name,Company.name,STRING,NOT NULL,-,Required validation,OK,Direct mapping
+SuperAdmin,Companies,Domain,Company.domain,Company.domain,STRING,NULL,-,Optional, domain format,OK,Direct mapping
+SuperAdmin,Companies,Tax ID,Company.taxId,Company.taxId,STRING,NULL,-,Optional validation,OK,Direct mapping

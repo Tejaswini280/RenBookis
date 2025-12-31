@@ -1,0 +1,7 @@
+Module / Feature Area,Our Product (Status),Competitor 1,Competitor 2,Competitor 3,Competitor 4,Competitor 5,Gap Identified,Enhancement Suggestions
+Employee Management,✅ Basic employee info,✅ Advanced (docs, KYC),✅ Resume Parsing,❌ Limited,✅ Banking & Docs,✅ Onboarding automation,Missing Resume Parsing,Add AI-based Resume → Auto-Fill
+Settings (Roles & Permissions),⚠️ Limited (only page-level),✅ Granular RBAC,✅ Policy-based,✅ Hierarchy support,❌ Basic only,✅ Audit Logs,No granular access control,Implement Role → Page → Sub-page → Feature → Action matrix
+Billing & Expenses,✅ Manual entry,✅ OCR Receipts,✅ Automated categorization,❌ Limited,✅ AI-based anomaly detection,✅ Forecasting,Lacks OCR/AI,Add receipt scanner + anomaly detection
+Analytics Dashboard,⚠️ Limited charts,✅ Drill-down dashboards,✅ Predictive analytics,✅ AI insights,❌ Static reports,✅ Real-time KPIs,Static & non-interactive,Add AI-driven forecasting + interactive charts
+Projects & Timesheets,✅ Tasks & Timesheets,✅ AI task suggestion,✅ Auto-logging,✅ Integrated calendar,✅ Mobile-friendly,❌ Basic,No AI task support,Add AI auto-log, Gantt, predictive project risks
+

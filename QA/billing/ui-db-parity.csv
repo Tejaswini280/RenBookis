@@ -1,0 +1,35 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Billing Stats Total Invoiced,invoices.total,DECIMAL,-,✅ Yes,✅ Yes,❌ None,✅ Verified
+Billing Stats Total Paid,invoices.total (status='Paid'),DECIMAL,-,✅ Yes,✅ Yes,❌ None,✅ Verified
+Billing Stats Outstanding,invoices.total (status!='Paid'),DECIMAL,-,✅ Yes,✅ Yes,❌ None,✅ Verified
+Billing Stats Overdue,invoices.total (status='Overdue'),DECIMAL,-,✅ Yes,✅ Yes,❌ None,✅ Verified
+Invoice Number,invoices.invoiceNumber,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Client Name,invoices.clientName,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Client Email,invoices.clientEmail,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Invoice Amount,invoices.total,DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Due Date,invoices.dueDate,DATE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Invoice Status,invoices.status,ENUM,-,✅ Yes,❌ No,❌ None,✅ Verified
+Issue Date,invoices.issueDate,DATE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Invoice Items,invoices.items,JSON,-,✅ Yes,❌ No,❌ None,✅ Verified
+Tax Rate,invoices.taxRate,DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Tax Amount,invoices.taxAmount,DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Subtotal,invoices.subtotal,DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Payment Date,invoices.paymentDate,DATE,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Client Name (Client Tab),clients.name,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Client Email (Client Tab),clients.email,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Client Phone,clients.phone,VARCHAR,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Client Status,clients.status,ENUM,-,✅ Yes,❌ No,❌ None,✅ Verified
+Total Billed (Client),clients.totalBilled,DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Payment Terms,clients.paymentTerms,INT,-,✅ Yes,❌ No,❌ None,✅ Verified
+Bill Vendor,billPayments.vendor,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Bill Description,billPayments.description,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Bill Amount,billPayments.amount,DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Bill Status,billPayments.status,ENUM,-,✅ Yes,❌ No,❌ None,✅ Verified
+Bill Due Date,billPayments.dueDate,DATE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Payment Date (Bills),billPayments.paymentDate,DATE,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Invoice Preview Data,invoices.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+PDF Generation,invoices.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Stripe Payment Intent,paymentIntents.*,MULTIPLE,-,❌ No,❌ No,🟡 API Only,⚠️ Requires Implementation
+Webhook Processing,paymentIntents.status,ENUM,-,❌ No,❌ No,🟡 API Only,⚠️ Requires Implementation
+Bulk Invoice Operations,invoices.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Real-time Updates,invoices.updatedAt,TIMESTAMP,-,✅ Yes,❌ No,❌ None,✅ Verified

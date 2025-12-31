@@ -1,0 +1,43 @@
+name: terraform-drift
+
+on:
+  schedule:
+    - cron: '0 6 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  plan-dev:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.8.5 }
+      - run: terraform init -backend-config=backend.conf
+      - run: terraform plan -input=false -detailed-exitcode -var "github_org=${{ vars.GH_ORG }}" -var "github_repo=${{ vars.GH_REPO }}" -var "server_image=${{ vars.SERVER_IMAGE_DEV }}" -var "receipts_bucket=${{ vars.RECEIPTS_BUCKET_DEV }}"
+
+  plan-prod:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.8.5 }
+      - run: terraform init -backend-config=backend.conf
+      - run: terraform plan -input=false -detailed-exitcode -var "github_org=${{ vars.GH_ORG }}" -var "github_repo=${{ vars.GH_REPO }}" -var "server_image=${{ vars.SERVER_IMAGE_PROD }}" -var "receipts_bucket=${{ vars.RECEIPTS_BUCKET_PROD }}" -var "db_username=${{ secrets.DB_USERNAME }}" -var "db_password=${{ secrets.DB_PASSWORD }}"

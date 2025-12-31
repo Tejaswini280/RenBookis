@@ -1,0 +1,184 @@
+name: Monitoring and Health Checks
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'  # Every 5 minutes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  health-check-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Get staging ALB DNS
+        id: alb
+        run: |
+          ALB_ARN=$(aws elbv2 describe-load-balancers --names renbooks-staging-api-alb --query 'LoadBalancers[0].LoadBalancerArn' --output text)
+          ALB_DNS=$(aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" --query 'LoadBalancers[0].DNSName' --output text)
+          echo "alb_dns=$ALB_DNS" >> $GITHUB_OUTPUT
+
+      - name: Health check staging API
+        id: health
+        run: |
+          if curl -f -s "http://${{ steps.alb.outputs.alb_dns }}/api/health" > /dev/null; then
+            echo "status=healthy" >> $GITHUB_OUTPUT
+            echo "✅ Staging API is healthy"
+          else
+            echo "status=unhealthy" >> $GITHUB_OUTPUT
+            echo "❌ Staging API is unhealthy"
+            exit 1
+          fi
+
+      - name: Performance check staging
+        if: steps.health.outputs.status == 'healthy'
+        run: |
+          RESPONSE_TIME=$(curl -w "%{time_total}" -o /dev/null -s "http://${{ steps.alb.outputs.alb_dns }}/api/health")
+          echo "Response time: ${RESPONSE_TIME}s"
+          
+          # Alert if response time > 2 seconds
+          if (( $(echo "$RESPONSE_TIME > 2" | bc -l) )); then
+            echo "⚠️  High response time detected: ${RESPONSE_TIME}s"
+            exit 1
+          fi
+
+  health-check-production:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Get production ALB DNS
+        id: alb
+        run: |
+          ALB_ARN=$(aws elbv2 describe-load-balancers --names renbooks-prod-api-alb --query 'LoadBalancers[0].LoadBalancerArn' --output text)
+          ALB_DNS=$(aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" --query 'LoadBalancers[0].DNSName' --output text)
+          echo "alb_dns=$ALB_DNS" >> $GITHUB_OUTPUT
+
+      - name: Health check production API
+        id: health
+        run: |
+          if curl -f -s "http://${{ steps.alb.outputs.alb_dns }}/api/health" > /dev/null; then
+            echo "status=healthy" >> $GITHUB_OUTPUT
+            echo "✅ Production API is healthy"
+          else
+            echo "status=unhealthy" >> $GITHUB_OUTPUT
+            echo "❌ Production API is unhealthy"
+            exit 1
+          fi
+
+      - name: Performance check production
+        if: steps.health.outputs.status == 'healthy'
+        run: |
+          RESPONSE_TIME=$(curl -w "%{time_total}" -o /dev/null -s "http://${{ steps.alb.outputs.alb_dns }}/api/health")
+          echo "Response time: ${RESPONSE_TIME}s"
+          
+          # Alert if response time > 1 second (stricter for production)
+          if (( $(echo "$RESPONSE_TIME > 1" | bc -l) )); then
+            echo "⚠️  High response time detected: ${RESPONSE_TIME}s"
+            exit 1
+          fi
+
+  check-ecs-services:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Check staging ECS service
+        run: |
+          SERVICE_STATUS=$(aws ecs describe-services \
+            --cluster "${{ vars.ECS_CLUSTER_DEV }}" \
+            --services "${{ vars.ECS_SERVICE_DEV }}" \
+            --query 'services[0].status' \
+            --output text)
+          
+          if [[ "$SERVICE_STATUS" == "ACTIVE" ]]; then
+            echo "✅ Staging ECS service is active"
+          else
+            echo "❌ Staging ECS service status: $SERVICE_STATUS"
+            exit 1
+          fi
+
+      - name: Check production ECS service
+        if: github.ref == 'refs/heads/main'
+        run: |
+          SERVICE_STATUS=$(aws ecs describe-services \
+            --cluster "${{ vars.ECS_CLUSTER_PROD }}" \
+            --services "${{ vars.ECS_SERVICE_PROD }}" \
+            --query 'services[0].status' \
+            --output text)
+          
+          if [[ "$SERVICE_STATUS" == "ACTIVE" ]]; then
+            echo "✅ Production ECS service is active"
+          else
+            echo "❌ Production ECS service status: $SERVICE_STATUS"
+            exit 1
+          fi
+
+  check-database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Check staging database
+        run: |
+          DB_STATUS=$(aws rds describe-db-instances \
+            --db-instance-identifier renbooks-staging-pg \
+            --query 'DBInstances[0].DBInstanceStatus' \
+            --output text)
+          
+          if [[ "$DB_STATUS" == "available" ]]; then
+            echo "✅ Staging database is available"
+          else
+            echo "❌ Staging database status: $DB_STATUS"
+            exit 1
+          fi
+
+      - name: Check production database
+        if: github.ref == 'refs/heads/main'
+        run: |
+          DB_STATUS=$(aws rds describe-db-instances \
+            --db-instance-identifier renbooks-prod-pg \
+            --query 'DBInstances[0].DBInstanceStatus' \
+            --output text)
+          
+          if [[ "$DB_STATUS" == "available" ]]; then
+            echo "✅ Production database is available"
+          else
+            echo "❌ Production database status: $DB_STATUS"
+            exit 1
+          fi
+
+  notify-failures:
+    needs: [health-check-staging, health-check-production, check-ecs-services, check-database]
+    runs-on: ubuntu-latest
+    if: failure()
+    steps:
+      - name: Notify on failure
+        run: |
+          echo "🚨 Monitoring alert: One or more services are unhealthy"
+          echo "Please check the GitHub Actions logs for details"
+          echo "Consider running the rollback workflow if needed"

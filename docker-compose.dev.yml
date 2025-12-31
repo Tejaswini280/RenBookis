@@ -1,0 +1,85 @@
+version: '3.9'
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: renbooks_dev_user
+      POSTGRES_PASSWORD: "renbooks@@54321"
+      POSTGRES_DB: renbooks_dev_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_staging:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U renbooks_dev_user -d renbooks_dev_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  server:
+    build: 
+      context: ./server
+      dockerfile: Dockerfile
+      target: build
+    environment:
+      NODE_ENV: development
+      AWS_REGION: ap-south-1
+      AWS_SECRETS_NAME: renbooks/dev/app
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://renbooks_dev_user:renbooks@@54321@db:5432/renbooks_dev_db?schema=public
+      JWT_SECRET: dev-secret-key-change-in-production
+      JWT_EXPIRES_IN: 7d
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    command: >
+      bash -c "
+        npx prisma generate &&
+        npx prisma migrate deploy &&
+        npm start
+      "
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:4000/api/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  web:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      args:
+        VITE_API_BASE_URL: http://localhost:5173/api
+        VITE_APP_ENV: development
+    environment:
+      VITE_API_BASE_URL: http://localhost:5173/api
+      VITE_APP_ENV: development
+    ports:
+      - "5173:80"
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  pgdata_staging:
+  redis_data:

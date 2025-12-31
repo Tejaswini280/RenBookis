@@ -1,0 +1,526 @@
+import 'dotenv/config';
+// Initialize OpenTelemetry (no-op unless OTEL_ENABLED=true)
+import './observability/otel.js';
+import { loadSecretsFromAWSIfConfigured } from './config/secrets.js';
+import { config } from './config/environment.js';
+import express, { Request, Response, NextFunction, Router } from 'express';
+import cors from 'cors';
+import { createServer } from 'http';
+import path from 'path';
+import fs from 'fs';
+import { Server } from 'socket.io';
+import jwt from 'jsonwebtoken';
+import {
+  errorHandler,
+  notFoundHandler,
+  createGracefulShutdownHandler,
+  AppError,
+  convertPrismaError,
+  logError
+} from './utils/errors.js';
+import authRouter from './routes/auth.js';
+import sessionsRouter from './routes/sessions.js';
+import consentRouter from './routes/consent.js';
+import geoMonitoringRouter from './routes/geo-monitoring.js';
+import { redisService } from './services/redisService.js';
+import expensesRouter from './routes/expenses.js';
+import recurringRouter from './routes/expenses.recurring.js';
+import filesRouter from './routes/files.js';
+import reportsRouter from './routes/reports.js';
+import ocrRouter from './routes/ocr.js';
+import employeesRouter from './routes/employees.js';
+import benefitsRouter from './routes/benefits.js';
+import billingRouter from './routes/billing.js';
+import billingPaymentsRouter from './routes/billing.payments.js';
+import agingRouter from './routes/aging.js';
+import analyticsRouter from './routes/analytics.js';
+import companiesRouter from './routes/companies.js';
+import bankRouter from './routes/bank.js';
+import reconcileRouter from './routes/reconcile.js';
+import accountingSyncRouter from './routes/accounting.sync.js';
+import usersRouter from './routes/users.js';
+import projectsRouter from './routes/projects.js';
+import timeRouter from './routes/time.js';
+import rateCardsRouter from './routes/ratecards.js';
+import searchRouter from './routes/search.js';
+import vendorsRouter from './routes/vendors.js';
+import billsRouter from './routes/bills.js';
+import budgetsRouter from './routes/budgets.js';
+import superadminRouter from './routes/superadmin.js';
+import aiProjectManagementRouter from './routes/ai-project-management.js';
+import projectTemplatesRouter from './routes/project-templates.js';
+import workflowsRouter from './routes/workflows.js';
+import integrationsRouter from './routes/integrations.js';
+import predictiveAnalyticsRouter from './routes/predictive-analytics.js';
+import complianceRouter from './routes/compliance.js';
+import notificationsRouter from './routes/notifications.js';
+import rbacRouter from './routes/rbac.js';
+import performanceRouter from './routes/performance.js';
+import securityRouter from './routes/security.js';
+import aiCategorizationRouter from './routes/ai-categorization.js';
+import bankIntegrationRouter from './routes/bank-integration.js';
+import advancedAnalyticsRouter from './routes/advanced-analytics.js';
+import currencyRouter from './routes/currency.js';
+// import multiCompanyRouter from './routes/multi-company.js';
+import devRouter from './routes/dev.js';
+import {
+  securityMiddleware,
+  cspMiddleware,
+  corsOptions,
+  sanitizeInput,
+  performanceMonitor,
+  queryMonitor,
+  healthCheckHandler,
+  apiVersioning,
+  compressionHandler,
+  errorBoundary,
+  cspViolationHandler,
+} from './middleware/security.js';
+import { cache, cacheManager, CACHE_TTL } from './middleware/cache.js';
+import { prisma, disconnectPrisma, checkDatabaseHealth } from './config/prisma.js';
+import { recomputeCompanyAnomalies } from './routes/analytics.js';
+import cookieParser from 'cookie-parser';
+import compression from 'compression';
+
+await loadSecretsFromAWSIfConfigured().catch(() => {
+  // Ignore AWS secrets loading errors in development
+});
+const app = express();
+const httpServer = createServer(app);
+
+  // Add timeout configuration to prevent 502 errors
+  httpServer.timeout = 30000; // 30 seconds
+  httpServer.keepAliveTimeout = 65000; // 65 seconds
+  httpServer.headersTimeout = 66000; // 66 seconds
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: config.allowedOrigins,
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+    credentials: true
+  }
+});
+
+// Test database connection on startup with improved health check
+/* eslint-disable no-console */
+checkDatabaseHealth()
+  .then((isHealthy: boolean) => {
+    if (isHealthy) {
+      console.log('✅ Database connected successfully with optimized connection pooling');
+      console.log(`🔧 Connection pool configured for ${config.environment} environment`);
+      console.log(`📊 Max connections: ${config.database.connectionLimit}`);
+    } else {
+      console.error('❌ Database health check failed');
+    }
+  })
+  .catch((error: unknown) => {
+    console.error('❌ Database connection failed on startup:', error);
+    // Don't exit in development, but log the issue
+    if (config.isProduction) {
+      console.error('🚨 Production environment: exiting due to database connection failure');
+      process.exit(1);
+    }
+  });
+/* eslint-enable no-console */
+
+// ===========================================
+// GRACEFUL SHUTDOWN HANDLING
+// ===========================================
+
+// Use the comprehensive graceful shutdown handler
+const gracefulShutdownHandler = createGracefulShutdownHandler(httpServer);
+
+process.on('SIGTERM', gracefulShutdownHandler);
+process.on('SIGINT', gracefulShutdownHandler);
+
+// Handle uncaught exceptions and unhandled rejections
+process.on('uncaughtException', (error: Error) => {
+  logError(error, { type: 'uncaughtException' });
+  if (process.env.VITEST_WORKER_ID == null && process.env.NODE_ENV !== 'test') {
+    process.exit(1);
+  }
+});
+
+process.on('unhandledRejection', (reason: any, promise: any) => {
+  logError(new Error(`Unhandled Rejection at: ${promise}, reason: ${reason}`), {
+    type: 'unhandledRejection',
+    promise: String(promise),
+    reason: String(reason)
+  });
+  if (process.env.VITEST_WORKER_ID == null && process.env.NODE_ENV !== 'test') {
+    process.exit(1);
+  }
+});
+
+// Uncaught exception and unhandled rejection handlers are now handled above
+ 
+
+// ===========================================
+// HARDENING MIDDLEWARE - Performance, Security, Accessibility
+// ===========================================
+
+// API versioning
+app.use('/api', apiVersioning);
+
+// Performance monitoring
+app.use(performanceMonitor);
+app.use(queryMonitor);
+
+// Compression is now handled above with proper middleware
+
+// Security middleware - Apply in order of importance
+app.use(securityMiddleware.securityHeaders);
+app.use(cspMiddleware);
+app.use(cors(corsOptions));
+
+// Health check endpoint (after CORS middleware)
+app.get('/health', healthCheckHandler);
+// app.get('/api/health', healthCheckHandler); // Commented out - using comprehensive health check below
+app.use(securityMiddleware.requestSizeLimit('10mb'));
+app.use(cookieParser());
+// Issue CSRF token for safe methods
+app.use(securityMiddleware.csrfTokenSetter);
+// Enforce CSRF for mutating routes globally (after auth exclusions in middleware)
+app.use(securityMiddleware.csrfProtection);
+app.use(sanitizeInput);
+app.use(securityMiddleware.auditLog);
+
+// Rate limiting - Apply specific limits to different endpoints
+app.use('/auth', securityMiddleware.authRateLimit);
+app.use('/api', securityMiddleware.createRateLimit(15 * 60 * 1000, (config.isDevelopment || config.environment === 'staging') ? 1000 : 100)); // More lenient in development and staging
+app.use('/files/upload', securityMiddleware.createRateLimit(15 * 60 * 1000, (config.isDevelopment || config.environment === 'staging') ? 100 : 10)); // More lenient in development and staging
+
+// Compression middleware
+app.use(compression({
+  level: 6,
+  threshold: 1024, // Only compress responses > 1KB
+  filter: (req: Request, res: Response) => {
+    // Don't compress for already compressed content types
+    const contentType = res.get('Content-Type');
+    if (contentType && (
+      contentType.includes('image/') ||
+      contentType.includes('video/') ||
+      contentType.includes('audio/') ||
+      contentType.includes('application/pdf')
+    )) {
+      return false;
+    }
+    return compression.filter(req, res);
+  }
+}));
+
+app.use(express.json({ limit: '10mb' }));
+
+// Serve local uploads when S3 is not configured or as a fallback
+const uploadsDir = path.resolve(process.cwd(), 'uploads');
+try {
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+} catch {
+  // Ignore directory creation errors
+}
+
+// Configure static file serving with CORS headers for uploads
+app.use('/uploads', (req, res, next) => {
+  // Add comprehensive CORS headers for static files
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, OPTIONS, HEAD');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.header('Access-Control-Expose-Headers', 'Content-Length, Content-Type');
+  res.header('Access-Control-Max-Age', '86400'); // Cache preflight for 24 hours
+  
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  
+  // For image files, set proper content type
+  if (req.path.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i)) {
+    res.header('Content-Type', 'image/*');
+    res.header('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+  }
+  
+  next();
+}, express.static(uploadsDir));
+
+  // attach io & prisma to req via locals
+  app.use((req, _res, next) => {
+    // @ts-expect-error - extending Express Request type
+    req.io = io;
+    // @ts-expect-error - extending Express Request type
+    req.prisma = prisma;
+  next();
+});
+
+// Enhanced health check endpoint with database monitoring
+app.get('/api/health', async (_req: Request, res: Response) => {
+  try {
+    const dbHealthy = await checkDatabaseHealth();
+    const status = dbHealthy ? 'ok' : 'degraded';
+
+    res.json({
+      status,
+      timestamp: new Date().toISOString(),
+      environment: config.environment,
+      database: dbHealthy ? 'healthy' : 'unhealthy',
+      connectionPool: {
+        maxConnections: config.database.connectionLimit,
+        environment: config.environment
+      },
+      uptime: process.uptime(),
+      memory: process.memoryUsage()
+      
+    });
+  } catch (error: unknown) {
+    res.status(503).json({
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      environment: config.environment,
+      database: 'unhealthy',
+      error: config.isProduction ? 'Database health check failed' : (error as Error).message
+    });
+  }
+});
+
+// ===========================================
+// CACHING MIDDLEWARE - Apply to read-heavy endpoints
+// ===========================================
+
+// Cache analytics endpoints
+app.use('/api/analytics', cache({
+  ttl: CACHE_TTL.MEDIUM,
+  condition: (req) => req.method === 'GET'
+}));
+
+// Cache company hierarchy and relationships (temporarily disabled)
+// app.use('/api/multi-company/hierarchy', cache({
+//   ttl: CACHE_TTL.LONG,
+//   condition: (req) => req.method === 'GET'
+// }));
+
+// app.use('/api/multi-company/relationships', cache({
+//   ttl: CACHE_TTL.MEDIUM,
+//   condition: (req) => req.method === 'GET'
+// }));
+
+// Cache notifications (shorter TTL for real-time feel)
+app.use('/api/notifications', cache({
+  ttl: CACHE_TTL.SHORT,
+  condition: (req) => req.method === 'GET'
+}));
+
+// Cache search results (short TTL due to dynamic nature)
+app.use('/api/search', cache({
+  ttl: CACHE_TTL.SHORT,
+  condition: (req) => req.method === 'GET'
+}));
+
+// Routes
+app.use('/api/auth', authRouter);
+app.use('/api/sessions', sessionsRouter);
+app.use('/api/consent', consentRouter);
+app.use('/api/geo-monitoring', geoMonitoringRouter);
+app.use('/api/expenses', expensesRouter);
+app.use('/api/expenses/recurring', recurringRouter);
+// Deprecated duplicate mount removed; add a minimal redirect for backward compatibility
+app.use('/api/recurring-expenses', (req: Request, res: Response) => {
+  const redirected = `/api/expenses/recurring${req.url || ''}`;
+  res.redirect(301, redirected);
+});
+app.use('/api/files', filesRouter);
+app.use('/api/reports', reportsRouter);
+app.use('/api/ocr', ocrRouter);
+app.use('/api/employees', employeesRouter);
+app.use('/api/benefits', benefitsRouter);
+app.use('/api/billing', billingRouter);
+app.use('/api/billing', billingPaymentsRouter);
+app.use('/api/aging', agingRouter);
+app.use('/api/analytics', analyticsRouter);
+app.use('/api/companies', companiesRouter);
+app.use('/api/bank', bankRouter);
+app.use('/api/reconcile', reconcileRouter);
+app.use('/api/accounting', accountingSyncRouter);
+app.use('/api/users', usersRouter);
+app.use('/api/projects', projectsRouter);
+app.use('/api/time', timeRouter);
+app.use('/api/ratecards', rateCardsRouter);
+app.use('/api/search', searchRouter);
+app.use('/api/vendors', vendorsRouter);
+app.use('/api/bills', billsRouter);
+app.use('/api/budgets', budgetsRouter);
+app.use('/api/ai/project-management', aiProjectManagementRouter);
+app.use('/api/project-templates', projectTemplatesRouter);
+app.use('/api/workflows', workflowsRouter);
+app.use('/api/integrations', integrationsRouter);
+app.use('/api/predictive-analytics', predictiveAnalyticsRouter);
+app.use('/api/compliance', complianceRouter);
+// Back-compat shorthand: create separate routers that delegate to employees routes
+const payrollCompatRouter = Router();
+const directDepositCompatRouter = Router();
+const workTrackingCompatRouter = Router();
+
+// Forward all HTTP methods to the employees router with proper path rewriting
+payrollCompatRouter.all('/*', (req: Request, res: Response, next: NextFunction) => {
+  req.url = '/payroll' + req.url;
+  employeesRouter(req, res, next);
+});
+
+directDepositCompatRouter.all('/*', (req: Request, res: Response, next: NextFunction) => {
+  req.url = '/direct-deposit' + req.url;
+  employeesRouter(req, res, next);
+});
+
+workTrackingCompatRouter.all('/*', (req: Request, res: Response, next: NextFunction) => {
+  req.url = '/work-tracking-summary' + req.url;
+  employeesRouter(req, res, next);
+});
+
+app.use('/api/payroll', payrollCompatRouter);
+app.use('/api/direct-deposit', directDepositCompatRouter);
+app.use('/api/work-tracking-summary', workTrackingCompatRouter);
+app.use('/api/superadmin', superadminRouter);
+app.use('/api/notifications', notificationsRouter);
+app.use('/api/rbac', rbacRouter);
+app.use('/api/performance', performanceRouter);
+app.use('/api/security', securityRouter);
+app.use('/api/ai', aiCategorizationRouter);
+app.use('/api/bank', bankIntegrationRouter);
+// Re-namespace advanced analytics to avoid overlapping base analytics routes
+app.use('/api/advanced-analytics', advancedAnalyticsRouter);
+app.use('/api/currency', currencyRouter);
+// Remove duplicate integrations mount (mounted above already)
+// app.use('/api/multi-company', multiCompanyRouter);
+
+// ===========================================
+// ERROR HANDLING MIDDLEWARE
+// ===========================================
+
+// Dev routes - must be before 404 handler
+app.use('/api/dev', devRouter);
+
+// Minimal error reporting endpoint (client-side error logs)
+app.post('/api/monitoring/error', (req: Request, res: Response) => {
+  try {
+    const payload = req.body as { message?: string; stack?: string; componentStack?: string } || {};
+    // eslint-disable-next-line no-console
+    console.error('FE_ERROR:', JSON.stringify({
+      ts: new Date().toISOString(),
+      message: payload.message,
+      stack: payload.stack,
+      componentStack: payload.componentStack,
+      userAgent: req.headers['user-agent'],
+      url: req.headers.referer || '',
+    }));
+  } catch {
+    // Ignore logging errors
+  }
+  res.json({ ok: true });
+});
+
+// CSP violation reporting endpoint
+app.post('/api/security/csp-report', cspViolationHandler);
+
+// 404 handler - must be before error handler
+app.use(notFoundHandler);
+
+// Global error handler - must be last
+app.use(errorHandler);
+
+// Error handling middleware (must be last)
+/* eslint-disable no-console */
+// Temporarily disabled custom 404 handler as it's interfering with route matching
+// app.use((req: Request, res: Response, next: NextFunction) => {
+//   // Check if this is a handled route
+//   if (req.route) {
+//     return next();
+//   }
+//   res.status(404).json({ error: 'Route not found' });
+// });
+
+// Error handling middleware
+app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+  console.error('Error:', err);
+
+  // Don't leak error details in production
+  if (config.isProduction) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+
+  res.status(500).json({
+    error: 'Internal server error',
+    message: err.message,
+    stack: err.stack
+  });
+});
+/* eslint-enable no-console */
+
+// Initialize notification service
+import { NotificationService } from './services/notificationService.js';
+await NotificationService.initialize().catch((error) => {
+  console.warn('Failed to initialize notification service:', error);
+});
+
+// Initialize AI services for SuperAdmin
+const { initializeAIServices } = await import('./routes/superadmin.js');
+initializeAIServices(prisma, io);
+
+const {port} = config;
+/* eslint-disable no-console */
+httpServer.listen(port, () => {
+  console.log(`Server running on port ${port}`);
+  console.log(`Environment: ${config.environment}`);
+  console.log(`🤖 AI services initialized for SuperAdmin`);
+});
+/* eslint-enable no-console */
+
+// Socket.IO connection handling
+/* eslint-disable no-console */
+io.on('connection', (socket) => {
+  console.log('Client connected:', socket.id);
+
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+  });
+/* eslint-enable no-console */
+
+  // Handle authentication for socket connections
+  socket.on('authenticate', async (token: string) => {
+    try {
+      if (!token) throw new Error('Missing token');
+      const payload = jwt.verify(token, config.jwtSecret, {
+        issuer: 'renbooks',
+        audience: 'renbooks-users',
+      }) as jwt.JwtPayload;
+      // Stash user payload for future events if needed
+      
+      socket.data.user = payload;
+      const room = `company:${payload.companyId}`;
+      socket.join(room);
+
+      // Join superadmin room for real-time platform updates
+      if (payload.isSuperAdmin) {
+        socket.join('superadmin');
+      }
+
+      socket.emit('authenticated', { room });
+    } catch {
+      socket.emit('authentication_error', 'Invalid token');
+      try { socket.disconnect(true); } catch {
+        // Ignore disconnect errors
+      }
+    }
+  });
+});
+
+// Initialize Redis connection (async, non-blocking)
+redisService.connect().catch(error => {
+  console.warn('Failed to connect to Redis:', error);
+  console.warn('Application will continue without Redis caching');
+});
+
+// Seeding is now disabled on startup - use manual seeding scripts instead
+/* eslint-disable no-console */
+console.log('ℹ️  Seeding disabled on startup. Use manual seeding scripts when needed.');
+/* eslint-enable no-console */
+
+
+// Export app for integration tests
+export { app };

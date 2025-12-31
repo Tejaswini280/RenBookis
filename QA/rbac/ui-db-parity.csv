@@ -1,0 +1,33 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Roles List,roles.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Name,roles.name,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Description,roles.description,VARCHAR,✅ NULL,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Color,roles.color,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Is System,roles.isSystem,BOOLEAN,❌ FALSE,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role User Count,roles.userCount,INT,❌ 0,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permissions Matrix,permissions.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permission Name,permissions.name,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permission Description,permissions.description,VARCHAR,✅ NULL,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permission Category,permissions.category,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permission Group,permissions.group,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Permissions,rolePermissions.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+User Roles,userRoles.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+User Role Assignment,userRoles.userId,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+User Role,userRoles.roleId,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Assigned By,userRoles.assignedBy,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Assigned Date,userRoles.assignedAt,DATETIME,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Expires,userRoles.expiresAt,DATETIME,✅ NULL,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Logs,auditLogs.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Action,auditLogs.action,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Entity Type,auditLogs.entityType,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Entity ID,auditLogs.entityId,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit User,auditLogs.userId,VARCHAR,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Timestamp,auditLogs.createdAt,DATETIME,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Details,auditLogs.details,JSON,✅ NULL,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit IP Address,auditLogs.ipAddress,VARCHAR,✅ NULL,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit User Agent,auditLogs.userAgent,VARCHAR,✅ NULL,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permission Categories,permissionCategories.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Templates,roleTemplates.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Bulk Operations,bulkPermissionOperations.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Permission Cache,userPermissionCache.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Hierarchy,roleHierarchy.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation

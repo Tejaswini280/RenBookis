@@ -1,0 +1,33 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Notification ID,Notification.id,VARCHAR,NOT NULL,Y,Y,No,None - Primary key mapping
+Company ID,Notification.companyId,VARCHAR,NOT NULL,Y,Y,No,None - Foreign key relationship
+User ID,Notification.userId,VARCHAR,NULL,Y,Y,No,None - Optional user association
+Notification Type,Notification.type,VARCHAR,NOT NULL,Y,Y,No,None - ENUM validation
+Notification Title,Notification.title,VARCHAR,NOT NULL,Y,Y,No,None - Direct text mapping
+Notification Message,Notification.message,TEXT,NOT NULL,Y,Y,No,None - Content storage
+Notification Data,Notification.data,JSON,NULL,Y,Y,No,None - Additional data storage
+Notification Priority,Notification.priority,VARCHAR,DEFAULT 'normal',Y,Y,No,None - Priority level
+Notification Status,Notification.status,VARCHAR,DEFAULT 'pending',Y,Y,No,None - Status tracking
+Recipient,Notification.recipient,VARCHAR,NOT NULL,Y,Y,No,None - Contact information
+Template ID,Notification.templateId,VARCHAR,NULL,Y,Y,No,None - Template relationship
+Sent At,Notification.sentAt,DATETIME,NULL,Y,Y,No,None - Timestamp tracking
+Read At,Notification.readAt,DATETIME,NULL,Y,Y,No,None - Read timestamp
+Created At,Notification.createdAt,DATETIME,DEFAULT now(),Y,Y,No,None - Auto-timestamp
+Updated At,Notification.updatedAt,DATETIME,DEFAULT now(),Y,Y,No,None - Auto-update
+Template Name,NotificationTemplate.name,VARCHAR,NOT NULL,Y,Y,No,None - Template identifier
+Template Type,NotificationTemplate.type,VARCHAR,NOT NULL,Y,Y,No,None - Template channel
+Template Subject,NotificationTemplate.subject,VARCHAR,NULL,Y,Y,No,None - Email subject
+Template Content,NotificationTemplate.content,TEXT,NOT NULL,Y,Y,No,None - Template content
+Template Variables,NotificationTemplate.variables,JSON,NULL,Y,Y,No,None - Variable schema
+Template Active,NotificationTemplate.isActive,BOOLEAN,DEFAULT true,Y,Y,No,None - Template status
+Preference Type,NotificationPreference.notificationType,VARCHAR,NOT NULL,Y,Y,No,None - Notification category
+Email Enabled,NotificationPreference.emailEnabled,BOOLEAN,DEFAULT true,Y,Y,No,None - Channel preference
+In-App Enabled,NotificationPreference.inAppEnabled,BOOLEAN,DEFAULT true,Y,Y,No,None - Channel preference
+SMS Enabled,NotificationPreference.smsEnabled,BOOLEAN,DEFAULT false,Y,Y,No,None - Channel preference
+Push Enabled,NotificationPreference.pushEnabled,BOOLEAN,DEFAULT false,Y,Y,No,None - Channel preference
+Frequency,NotificationPreference.frequency,VARCHAR,DEFAULT 'immediate',Y,Y,No,None - Delivery frequency
+Total Notifications Count,Notification.id (COUNT),INTEGER,CALCULATED,Y,Y,No,None - Aggregation query
+Unread Count,Notification.readAt (COUNT NULL),INTEGER,CALCULATED,Y,Y,No,None - Status aggregation
+Sent Today Count,Notification.createdAt (COUNT today),INTEGER,CALCULATED,Y,Y,No,None - Date aggregation
+Failed Count,Notification.status (COUNT 'failed'),INTEGER,CALCULATED,Y,Y,No,None - Status aggregation
+Type Breakdown,Notification.type (GROUP BY),JSON,CALCULATED,Y,Y,No,None - Analytics aggregation

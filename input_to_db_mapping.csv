@@ -1,0 +1,75 @@
+Page/Form,Input Field,DB Table.Column,Data Type,Constraints,Frontend Validation,Backend Validation,Status,Notes
+Expense Form,amount,Expense.amount,Decimal(12,2),> 0.01,✅ Zod schema,✅ Server validation,✅ OK,Currency conversion applied
+Expense Form,currency,Expense.currency,VARCHAR,USD/EUR/GBP/INR,✅ Zod schema,✅ Server validation,✅ OK,Default: USD
+Expense Form,fxRate,Expense.fxRate,Decimal(12,6),> 0,✅ Zod schema,✅ Server validation,✅ OK,Default: 1.0
+Expense Form,category,Expense.category,VARCHAR,Required,✅ Zod schema,✅ Server validation,✅ OK,Must exist in Category table
+Expense Form,description,Expense.description,TEXT,Required min 1 char,✅ Zod schema,✅ Server validation,✅ OK,
+Expense Form,date,Expense.date,DateTime,Required not future,✅ Zod schema,✅ Server validation,✅ OK,
+Expense Form,merchant,Expense.merchant,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,OCR extracted
+Expense Form,paymentMethod,Expense.paymentMethod,VARCHAR,Required,✅ Zod schema,✅ Server validation,✅ OK,
+Expense Form,notes,Expense.notes,TEXT,Optional,✅ Zod schema,✅ Server validation,✅ OK,
+Expense Form,receipt,Expense.receiptUrl,VARCHAR,Optional file upload,✅ File validation,✅ Server validation,✅ OK,S3 URL stored
+Expense Form,projectId,Expense.projectId,VARCHAR,Optional FK,✅ Basic validation,✅ Server validation,✅ OK,
+Employee Form,name,Employee.name,VARCHAR,Required 2-100 chars,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,email,Employee.email,VARCHAR UNIQUE,Valid email,✅ Zod schema,✅ Server validation,✅ OK,Company-scoped uniqueness
+Employee Form,role,Employee.role,ENUM,Admin/Manager/etc.,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,department,Employee.department,VARCHAR,Required,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,position,Employee.position,VARCHAR,Required,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,salary,Employee.salary,Decimal(12,2),>= 0,✅ Zod schema,✅ Server validation,✅ OK,Annual salary
+Employee Form,hireDate,Employee.hireDate,DateTime,Required not future,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,phone,Employee.phone,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,address,Employee.address,TEXT,Optional,✅ Zod schema,✅ Server validation,✅ OK,
+Employee Form,emergencyContactName,Employee.emergencyContactName,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,emergencyContactPhone,Employee.emergencyContactPhone,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,emergencyContactEmail,Employee.emergencyContactEmail,VARCHAR,Valid email if provided,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,emergencyContactRelationship,Employee.emergencyContactRelationship,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,emergencyContactAddress,Employee.emergencyContactAddress,TEXT,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,healthInsurance,Employee.healthInsurance,BOOLEAN,Default: false,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,retirement401k,Employee.retirement401k,BOOLEAN,Default: false,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,paidTimeOff,Employee.paidTimeOff,INTEGER,>= 0,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,dateOfBirth,Employee.dateOfBirth,DateTime,Optional not future,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,nationality,Employee.nationality,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,maritalStatus,Employee.maritalStatus,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,city,Employee.city,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,state,Employee.state,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,zipCode,Employee.zipCode,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Employee Form,country,Employee.country,VARCHAR,Optional,✅ Zod schema,✅ Server validation,✅ OK,JSON stored
+Leave Request Form,employeeId,LeaveRequest.employeeId,VARCHAR,Required FK,✅ Basic validation,✅ Server validation,✅ OK,Auto-set from user
+Leave Request Form,type,LeaveRequest.type,VARCHAR,Required,✅ Zod schema,✅ Server validation,✅ OK,
+Leave Request Form,startDate,LeaveRequest.startDate,DateTime,Required not past,✅ Zod schema,✅ Server validation,✅ OK,
+Leave Request Form,endDate,LeaveRequest.endDate,DateTime,Required after start,✅ Zod schema,✅ Server validation,✅ OK,
+Leave Request Form,days,LeaveRequest.days,INTEGER,Auto-calculated,❌ None,✅ Server validation,✅ OK,Calculated from dates
+Leave Request Form,reason,LeaveRequest.reason,TEXT,Required min 1 char,✅ Zod schema,✅ Server validation,✅ OK,
+Client Form,name,Client.name,VARCHAR,Required,✅ Client validation,✅ Server validation,✅ OK,
+Client Form,email,Client.email,VARCHAR UNIQUE,Valid email,✅ Client validation,✅ Server validation,✅ OK,Company-scoped unique
+Client Form,phone,Client.phone,VARCHAR,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Client Form,address,Client.address,TEXT,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Client Form,taxId,Client.taxId,VARCHAR,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Client Form,paymentTerms,Client.paymentTerms,INTEGER,Required,✅ Client validation,✅ Server validation,✅ OK,Days
+Invoice Form,invoiceNumber,Invoice.invoiceNumber,VARCHAR UNIQUE,Required,✅ Client validation,✅ Server validation,✅ OK,Company-scoped unique
+Invoice Form,clientId,Invoice.clientId,VARCHAR,Required FK,✅ Client validation,✅ Server validation,✅ OK,
+Invoice Form,issueDate,Invoice.issueDate,DateTime,Required,✅ Client validation,✅ Server validation,✅ OK,
+Invoice Form,dueDate,Invoice.dueDate,DateTime,Required after issue,✅ Client validation,✅ Server validation,✅ OK,
+Invoice Form,subtotal,Invoice.subtotal,Decimal(12,2),Auto-calculated,❌ None,✅ Server validation,✅ OK,
+Invoice Form,taxRate,Invoice.taxRate,Decimal(5,2),0-100,✅ Client validation,✅ Server validation,✅ OK,
+Invoice Form,taxAmount,Invoice.taxAmount,Decimal(12,2),Auto-calculated,❌ None,✅ Server validation,✅ OK,
+Invoice Form,total,Invoice.total,Decimal(12,2),Auto-calculated,❌ None,✅ Server validation,✅ OK,
+Invoice Form,status,Invoice.status,VARCHAR,Required,✅ Client validation,✅ Server validation,✅ OK,
+Invoice Form,paymentMethod,Invoice.paymentMethod,VARCHAR,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Invoice Form,notes,Invoice.notes,TEXT,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,name,Project.name,VARCHAR,Required,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,description,Project.description,TEXT,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,startDate,Project.startDate,DateTime,Required,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,endDate,Project.endDate,DateTime,Optional after start,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,budget,Project.budget,Decimal(12,2),>= 0,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,clientId,Project.clientId,VARCHAR,Optional FK,✅ Client validation,✅ Server validation,✅ OK,
+Project Form,managerId,Project.managerId,VARCHAR,Optional FK,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,employeeId,TimeEntry.employeeId,VARCHAR,Required FK,✅ Basic validation,✅ Server validation,✅ OK,Auto-set from user
+Time Entry Form,projectId,TimeEntry.projectId,VARCHAR,Optional FK,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,date,TimeEntry.date,DateTime,Required,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,startTime,TimeEntry.startTime,DateTime,Required,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,endTime,TimeEntry.endTime,DateTime,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,hours,TimeEntry.hours,Decimal(5,2),Auto or manual,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,description,TimeEntry.description,TEXT,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,category,TimeEntry.category,VARCHAR,Optional,✅ Client validation,✅ Server validation,✅ OK,
+Time Entry Form,billable,TimeEntry.billable,BOOLEAN,Default: true,✅ Client validation,✅ Server validation,✅ OK,

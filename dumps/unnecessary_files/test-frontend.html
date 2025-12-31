@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RenBooks API Test</title>
+</head>
+<body>
+    <h1>RenBooks API Test</h1>
+    <div id="status"></div>
+    <div id="data"></div>
+    
+    <script>
+        const API_BASE = 'https://d3f1negykc0y7p.cloudfront.net/api';
+        
+        async function testAPI() {
+            const statusDiv = document.getElementById('status');
+            const dataDiv = document.getElementById('data');
+            
+            try {
+                // Test health endpoint
+                statusDiv.innerHTML = 'Testing health endpoint...';
+                const healthResponse = await fetch(`${API_BASE}/health`);
+                const healthData = await healthResponse.text();
+                console.log('Health response:', healthResponse.status, healthData);
+                
+                // Test login
+                statusDiv.innerHTML = 'Testing login...';
+                const loginResponse = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'admin@renbooks.com', password: 'demo123' })
+                });
+                const loginData = await loginResponse.json();
+                console.log('Login response:', loginResponse.status, loginData);
+                
+                if (loginResponse.ok) {
+                    const token = loginData.token;
+                    
+                    // Test expenses endpoint
+                    statusDiv.innerHTML = 'Testing expenses endpoint...';
+                    const expensesResponse = await fetch(`${API_BASE}/expenses`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const expensesData = await expensesResponse.json();
+                    console.log('Expenses response:', expensesResponse.status, expensesData);
+                    
+                    if (expensesResponse.ok) {
+                        statusDiv.innerHTML = `✅ Success! Found ${expensesData.length} expenses`;
+                        dataDiv.innerHTML = `<pre>${JSON.stringify(expensesData.slice(0, 3), null, 2)}</pre>`;
+                    } else {
+                        statusDiv.innerHTML = `❌ Expenses failed: ${expensesResponse.status}`;
+                        dataDiv.innerHTML = `<pre>${JSON.stringify(expensesData, null, 2)}</pre>`;
+                    }
+                } else {
+                    statusDiv.innerHTML = `❌ Login failed: ${loginResponse.status}`;
+                    dataDiv.innerHTML = `<pre>${JSON.stringify(loginData, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `❌ Error: ${error.message}`;
+                console.error('Test error:', error);
+            }
+        }
+        
+        testAPI();
+    </script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+# AWS CodeBuild Build Specification for RenBooks
+# This file defines the build process for both frontend and backend
+
+version: 0.2
+
+env:
+  variables:
+    NODE_ENV: "production"
+    CI: "true"
+  secrets-manager:
+    DOCKERHUB_USERNAME: "renbooks/prod/app:DOCKERHUB_USERNAME"
+    DOCKERHUB_PASSWORD: "renbooks/prod/app:DOCKERHUB_PASSWORD"
+    AWS_ACCESS_KEY_ID: "renbooks/prod/app:AWS_ACCESS_KEY_ID"
+    AWS_SECRET_ACCESS_KEY: "renbooks/prod/app:AWS_SECRET_ACCESS_KEY"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+      docker: 24
+    commands:
+      # Install dependencies
+      - echo "Installing dependencies..."
+      - npm ci --production=false
+
+      # Configure AWS CLI
+      - aws configure set aws_access_key_id $AWS_ACCESS_KEY_ID
+      - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
+      - aws configure set region $AWS_REGION
+
+  pre_build:
+    commands:
+      # Login to ECR
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+
+      # Generate build metadata
+      - echo "Generating build metadata..."
+      - export BUILD_DATE=$(date +%Y%m%d_%H%M%S)
+      - export GIT_COMMIT=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-8)
+      - export IMAGE_TAG=${GIT_COMMIT:-latest}
+
+  build:
+    commands:
+      # Build frontend
+      - echo "Building frontend..."
+      - npm run build
+
+      # Build server
+      - echo "Building server..."
+      - npm run build
+
+      # Build Docker images
+      - echo "Building Docker images..."
+
+      # Server image
+      - docker build -f server/Dockerfile.prod -t $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG server/
+      - docker tag $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:latest
+
+      # Web image
+      - docker build -f Dockerfile.prod -t $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG ./
+      - docker tag $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:latest
+
+  post_build:
+    commands:
+      # Push images to ECR
+      - echo "Pushing images to ECR..."
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:latest
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:latest
+
+      # Create imagedefinitions.json for ECS deployment
+      - echo "Creating imagedefinitions.json..."
+      - |
+        cat > imagedefinitions.json << EOF
+        [
+          {
+            "name": "renbooks-server",
+            "imageUri": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-server:$IMAGE_TAG"
+          },
+          {
+            "name": "renbooks-web",
+            "imageUri": "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/renbooks-web:$IMAGE_TAG"
+          }
+        ]
+        EOF
+
+      # Create build artifact
+      - echo "Creating build artifact..."
+      - mkdir -p artifacts
+      - cp imagedefinitions.json artifacts/
+      - cp -r dist artifacts/web-dist
+
+artifacts:
+  files:
+    - imagedefinitions.json
+    - artifacts/web-dist/**/*
+  discard-paths: no
+
+cache:
+  paths:
+    - node_modules/**/*
+    - ~/.npm/**/*
+    - ~/.cache/**/*
+
+reports:
+  # Code quality reports
+  eslint-report:
+    files:
+      - eslint-report.json
+    base-directory: reports
+    file-format: JUNITXML
+
+  # Test reports
+  test-report:
+    files:
+      - test-results.xml
+    base-directory: reports
+    file-format: JUNITXML
+
+  # Coverage reports
+  coverage-report:
+    files:
+      - coverage/cobertura-coverage.xml
+    base-directory: reports
+    file-format: COBERTURAXML

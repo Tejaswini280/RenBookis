@@ -1,0 +1,216 @@
+name: Performance Testing
+
+on:
+  push:
+    branches: [ "dev", "main" ]
+  pull_request:
+    branches: [ "dev", "main" ]
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Type of performance test'
+        required: true
+        default: 'load'
+        type: choice
+        options:
+        - load
+        - stress
+        - spike
+        - volume
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+env:
+  NODE_VERSION: 20
+  AWS_REGION: ap-south-1
+
+jobs:
+  performance-test:
+    name: Performance Test (${{ github.event.inputs.test_type || 'load' }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Setup test database
+        run: |
+          # Start PostgreSQL for performance testing
+          sudo systemctl start postgresql
+          sudo -u postgres createdb renbooks_perf_test
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
+
+      - name: Setup database
+        working-directory: server
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          npx prisma db seed
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/renbooks_perf_test
+
+      - name: Build application
+        run: |
+          npm run build
+          cd server && npm run build
+
+      - name: Start application
+        run: |
+          cd server
+          npm start &
+          sleep 10
+
+          # Verify app is running
+          curl -f http://localhost:4000/api/health || exit 1
+
+      - name: Run Lighthouse performance audit
+        run: |
+          npx lighthouse http://localhost:5173 \
+            --output json \
+            --output html \
+            --output-path ./lighthouse-results.json \
+            --chrome-flags="--headless --disable-gpu --no-sandbox"
+
+      - name: Install k6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnupg
+          curl -fsSL https://dl.k6.io/deb/k6.gpg | sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
+          echo 'deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main' | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install -y k6
+
+      - name: Create k6 test script
+        run: |
+          cat > performance-test.js << 'EOF'
+          import http from 'k6/http';
+          import { check, sleep } from 'k6';
+
+          export let options = {
+            stages: [
+              { duration: '2m', target: 100 }, // Ramp up to 100 users over 2 minutes
+              { duration: '5m', target: 100 }, // Stay at 100 users for 5 minutes
+              { duration: '2m', target: 200 }, // Ramp up to 200 users over 2 minutes
+              { duration: '5m', target: 200 }, // Stay at 200 users for 5 minutes
+              { duration: '2m', target: 0 },   // Ramp down to 0 users over 2 minutes
+            ],
+            thresholds: {
+              http_req_duration: ['p(99)<1500'], // 99% of requests should be below 1.5s
+              http_req_failed: ['rate<0.1'],     // Error rate should be below 10%
+            },
+          };
+
+          const BASE_URL = 'http://localhost:4000';
+
+          export default function () {
+            // Test health endpoint
+            let response = http.get(`${BASE_URL}/api/health`);
+            check(response, {
+              'health status is 200': (r) => r.status === 200,
+              'response time < 500ms': (r) => r.timings.duration < 500,
+            });
+
+            // Test authentication endpoint
+            response = http.post(`${BASE_URL}/api/auth/login`, {
+              email: 'employee@renbooks.com',
+              password: 'demo123',
+            });
+            check(response, {
+              'login response time < 1000ms': (r) => r.timings.duration < 1000,
+            });
+
+            sleep(1);
+          }
+          EOF
+
+      - name: Run k6 load test
+        run: k6 run --out json=k6-results.json performance-test.js
+
+      - name: Generate performance report
+        run: |
+          echo "## 🚀 Performance Test Results" > performance-report.md
+          echo "" >> performance-report.md
+          echo "### 📊 Test Configuration" >> performance-report.md
+          echo "- **Test Type:** ${{ github.event.inputs.test_type || 'load' }}" >> performance-report.md
+          echo "- **Duration:** 16 minutes" >> performance-report.md
+          echo "- **Max Users:** 200" >> performance-report.md
+          echo "- **Target Response Time:** < 1500ms (99th percentile)" >> performance-report.md
+          echo "" >> performance-report.md
+
+          echo "### 📈 K6 Load Test Results" >> performance-report.md
+          if [ -f k6-results.json ]; then
+            echo "\`\`\`json" >> performance-report.md
+            cat k6-results.json | jq '.metrics' >> performance-report.md
+            echo "\`\`\`" >> performance-report.md
+          fi
+          echo "" >> performance-report.md
+
+          echo "### 🌟 Lighthouse Performance Score" >> performance-report.md
+          if [ -f lighthouse-results.json ]; then
+            SCORE=$(cat lighthouse-results.json | jq '.categories.performance.score * 100')
+            echo "**Performance Score:** ${SCORE}/100" >> performance-report.md
+            echo "" >> performance-report.md
+            echo "**Detailed Metrics:**" >> performance-report.md
+            cat lighthouse-results.json | jq '.categories' >> performance-report.md
+          fi
+
+      - name: Upload performance artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-results-${{ github.run_id }}
+          path: |
+            performance-report.md
+            k6-results.json
+            lighthouse-results.json
+            lighthouse-results.html
+
+      - name: Comment performance results on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let report = '## 🚀 Performance Test Results\n\n';
+            report += 'Performance tests have been completed. View the detailed results below:\n\n';
+
+            if (fs.existsSync('performance-report.md')) {
+              report += fs.readFileSync('performance-report.md', 'utf8');
+            }
+
+            report += '\n\n📊 **Full Results:** [Download Performance Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: report
+            });
+
+      - name: Performance regression check
+        run: |
+          # Check if performance scores are within acceptable ranges
+          if [ -f lighthouse-results.json ]; then
+            PERF_SCORE=$(cat lighthouse-results.json | jq '.categories.performance.score * 100')
+            if (( $(echo "$PERF_SCORE < 80" | bc -l) )); then
+              echo "❌ Performance score too low: $PERF_SCORE"
+              echo "Please optimize performance before merging"
+              exit 1
+            fi
+          fi
+
+          echo "✅ Performance requirements met"

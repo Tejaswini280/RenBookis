@@ -1,0 +1,36 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Company Name,settings.company.name,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Company Email,settings.company.email,VARCHAR,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Company Phone,settings.company.phone,VARCHAR,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Company Address,settings.company.address,TEXT,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Company Logo,settings.company.logo,VARCHAR,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Company Website,settings.company.website,VARCHAR,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Currency,settings.financial.currency,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Tax Rate,settings.financial.taxRate,DECIMAL,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Fiscal Year Start,settings.financial.fiscalYearStart,INT,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Invoice Prefix,settings.financial.invoicePrefix,VARCHAR,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Dark Mode,settings.preferences.darkMode,BOOLEAN,❌ FALSE,✅ Yes,❌ No,❌ None,✅ Verified
+Date Format,settings.preferences.dateFormat,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Time Format,settings.preferences.timeFormat,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Timezone,settings.preferences.timezone,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Language,settings.preferences.language,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Items Per Page,settings.preferences.itemsPerPage,INT,-,✅ Yes,❌ No,❌ None,✅ Verified
+Email Notifications,settings.notifications.email,BOOLEAN,❌ TRUE,✅ Yes,❌ No,❌ None,✅ Verified
+Push Notifications,settings.notifications.push,BOOLEAN,❌ FALSE,✅ Yes,❌ No,❌ None,✅ Verified
+SMS Notifications,settings.notifications.sms,BOOLEAN,❌ FALSE,✅ Yes,❌ No,❌ None,✅ Verified
+Expense Approvals,settings.notifications.expenseApproval,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Time Approvals,settings.notifications.timeApproval,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+Report Generation,settings.notifications.reportGeneration,VARCHAR,-,✅ Yes,❌ No,❌ None,✅ Verified
+RBAC Actions,settings.rbac.actions,JSON,-,✅ Yes,❌ No,❌ None,✅ Verified
+RBAC Pages,settings.rbac.pages,JSON,-,✅ Yes,❌ No,❌ None,✅ Verified
+Departments,settings.rbac.departments,JSON,-,✅ Yes,❌ No,❌ None,✅ Verified
+Teams,settings.rbac.teams,JSON,-,✅ Yes,❌ No,❌ None,✅ Verified
+Rate Cards,rateCards.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Role Templates,settings.rbac.roleTemplates,JSON,✅ NULL,✅ Yes,❌ No,❌ None,✅ Verified
+Security Settings,settings.security.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Integration Config,settings.integrations.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Audit Settings,settings.audit.*,MULTIPLE,-,✅ Yes,❌ No,❌ None,✅ Verified
+Permission Matrix,rbacPermissions.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Audit Logs,auditLogs.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+User Permissions,userPermissions.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation
+Role Assignments,userRoles.*,MULTIPLE,-,❌ No,❌ No,🟡 Separate Table,⚠️ Requires Implementation

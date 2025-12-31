@@ -1,0 +1,144 @@
+name: Rollback Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to rollback'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+      image_tag:
+        description: 'Image tag to rollback to (leave empty for previous version)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set environment variables
+        id: env
+        run: |
+          if [[ "${{ github.event.inputs.environment }}" == "production" ]]; then
+            echo "cluster=${{ vars.ECS_CLUSTER_PROD }}" >> $GITHUB_OUTPUT
+            echo "service=${{ vars.ECS_SERVICE_PROD }}" >> $GITHUB_OUTPUT
+            echo "ecr_repo=${{ vars.ECR_SERVER_PROD }}" >> $GITHUB_OUTPUT
+            echo "environment=production" >> $GITHUB_OUTPUT
+          else
+            echo "cluster=${{ vars.ECS_CLUSTER_DEV }}" >> $GITHUB_OUTPUT
+            echo "service=${{ vars.ECS_SERVICE_DEV }}" >> $GITHUB_OUTPUT
+            echo "ecr_repo=${{ vars.ECR_SERVER_DEV }}" >> $GITHUB_OUTPUT
+            echo "environment=staging" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Get current deployment
+        id: current
+        run: |
+          CURRENT_TASK_DEF=$(aws ecs describe-services \
+            --cluster "${{ steps.env.outputs.cluster }}" \
+            --services "${{ steps.env.outputs.service }}" \
+            --query 'services[0].taskDefinition' \
+            --output text)
+          
+          echo "current_task_def=$CURRENT_TASK_DEF" >> $GITHUB_OUTPUT
+
+      - name: Determine rollback image tag
+        id: rollback_tag
+        run: |
+          if [[ -n "${{ github.event.inputs.image_tag }}" ]]; then
+            echo "rollback_tag=${{ github.event.inputs.image_tag }}" >> $GITHUB_OUTPUT
+          else
+            # Get the previous task definition
+            PREV_TASK_DEF=$(aws ecs describe-task-definition \
+              --task-definition "${{ steps.current.outputs.current_task_def }}" \
+              --query 'taskDefinition.taskDefinitionArn' \
+              --output text | sed 's/:\([0-9]*\)$/:$((\1-1))/')
+            
+            PREV_IMAGE=$(aws ecs describe-task-definition \
+              --task-definition "$PREV_TASK_DEF" \
+              --query 'taskDefinition.containerDefinitions[0].image' \
+              --output text)
+            
+            ROLLBACK_TAG=$(echo "$PREV_IMAGE" | sed 's/.*://')
+            echo "rollback_tag=$ROLLBACK_TAG" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update task definition
+        run: |
+          # Get current task definition
+          TASK_DEF_JSON=$(aws ecs describe-task-definition \
+            --task-definition "${{ steps.current.outputs.current_task_def }}" \
+            --output json)
+          
+          # Update image tag
+          UPDATED_TASK_DEF_JSON=$(echo "$TASK_DEF_JSON" | \
+            jq --arg image "${{ steps.env.outputs.ecr_repo }}:${{ steps.rollback_tag.outputs.rollback_tag }}" \
+            '.taskDefinition | .containerDefinitions[0].image = $image | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)')
+          
+          # Register new task definition
+          NEW_TASK_DEF_ARN=$(aws ecs register-task-definition \
+            --cli-input-json "$UPDATED_TASK_DEF_JSON" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+          
+          echo "new_task_def_arn=$NEW_TASK_DEF_ARN" >> $GITHUB_ENV
+
+      - name: Update ECS service
+        run: |
+          aws ecs update-service \
+            --cluster "${{ steps.env.outputs.cluster }}" \
+            --service "${{ steps.env.outputs.service }}" \
+            --task-definition "$NEW_TASK_DEF_ARN" \
+            --force-new-deployment
+
+      - name: Wait for rollback to complete
+        run: |
+          aws ecs wait services-stable \
+            --cluster "${{ steps.env.outputs.cluster }}" \
+            --services "${{ steps.env.outputs.service }}"
+
+      - name: Health check after rollback
+        run: |
+          if [[ "${{ steps.env.outputs.environment }}" == "production" ]]; then
+            ALB_ARN=$(aws elbv2 describe-load-balancers --names renbooks-prod-api-alb --query 'LoadBalancers[0].LoadBalancerArn' --output text)
+          else
+            ALB_ARN=$(aws elbv2 describe-load-balancers --names renbooks-staging-api-alb --query 'LoadBalancers[0].LoadBalancerArn' --output text)
+          fi
+          
+          ALB_DNS=$(aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" --query 'LoadBalancers[0].DNSName' --output text)
+          
+          for i in {1..30}; do
+            if curl -f "http://$ALB_DNS/api/health"; then
+              echo "✅ Rollback health check passed"
+              exit 0
+            fi
+            echo "⏳ Waiting for rollback to be ready... (attempt $i/30)"
+            sleep 10
+          done
+          echo "❌ Rollback health check failed after 30 attempts"
+          exit 1
+
+      - name: Notify rollback completion
+        run: |
+          echo "✅ Rollback completed successfully to ${{ steps.env.outputs.environment }}"
+          echo "Image tag: ${{ steps.rollback_tag.outputs.rollback_tag }}"
+          echo "New task definition: $NEW_TASK_DEF_ARN"

@@ -1,0 +1,186 @@
+name: terraform-prod
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/prod
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+
+      - name: Terraform Init
+        run: terraform init -backend-config=backend.conf
+
+      - name: Terraform Format
+        run: terraform fmt -check
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Import Existing IAM Resources
+        run: |
+          echo "Importing existing IAM resources..."
+          terraform import -state=terraform.tfstate 'module.iam_oidc.aws_iam_policy.terraform' arn:aws:iam::489407728240:policy/renbooks-terraform-policy || echo "Policy import failed (may not exist)"
+          terraform import -state=terraform.tfstate 'module.iam_oidc.aws_iam_role.gha_terraform' renbooks-gha-terraform || echo "Role import failed (may not exist)"
+          terraform import -state=terraform.tfstate 'module.iam_oidc.aws_iam_openid_connect_provider.github' arn:aws:iam::489407728240:oidc-provider/token.actions.githubusercontent.com || echo "OIDC provider import failed (may not exist)"
+          terraform import -state=terraform.tfstate 'module.iam_oidc.aws_iam_role_policy_attachment.attach' renbooks-gha-terraform/arn:aws:iam::489407728240:policy/renbooks-terraform-policy || echo "Policy attachment import failed (may not exist)"
+
+      - name: Update IAM Policy
+        run: |
+          aws iam create-policy-version \
+            --policy-arn arn:aws:iam::489407728240:policy/renbooks-terraform-policy \
+            --policy-document '{
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:*",
+                    "iam:*",
+                    "ecr:*",
+                    "ecs:*",
+                    "elasticloadbalancing:*",
+                    "rds:*",
+                    "cloudwatch:*",
+                    "logs:*",
+                    "s3:*",
+                    "cloudfront:*",
+                    "dynamodb:*",
+                    "ssm:*",
+                    "secretsmanager:*",
+                    "application-autoscaling:*",
+                    "s3:GetObject",
+                    "s3:PutObject",
+                    "s3:DeleteObject",
+                    "s3:ListBucket",
+                    "elasticloadbalancing:DescribeLoadBalancers",
+                    "elasticloadbalancing:DescribeTargetGroups",
+                    "elasticloadbalancing:DescribeListeners",
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:DeleteItem",
+                    "dynamodb:Query"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }' \
+            --set-as-default
+
+      - name: Debug Image Reference
+        run: |
+          echo "=== Image Reference Debug ==="
+          echo "SERVER_IMAGE_PROD value: ${{ vars.SERVER_IMAGE_PROD }}"
+          echo "Full image reference that will be used: ${{ vars.SERVER_IMAGE_PROD }}"
+
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -input=false -out=tfplan -var "github_org=${{ vars.GH_ORG }}" -var "github_repo=${{ vars.GH_REPO }}" -var "server_image=${{ vars.SERVER_IMAGE_PROD }}" -var "receipts_bucket=${{ vars.RECEIPTS_BUCKET_PROD }}" -var "db_username=${{ secrets.DB_USERNAME }}" -var "db_password=${{ secrets.DB_PASSWORD }}"
+
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: infra/envs/prod/tfplan
+
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Unlock State (if needed)
+        if: failure() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "Attempting to unlock Terraform state..."
+          terraform force-unlock 671660ea-35fb-eeef-f47d-6fae636cd8a3 || echo "Unlock failed or not needed"
+
+      - name: Verify ECR Image
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "=== Checking ECR Repository ==="
+          aws ecr describe-repositories --repository-names renbooks-prod-server
+
+          echo "=== Checking Image Tags ==="
+          aws ecr list-images --repository-name renbooks-prod-server --query 'imageIds[?imageTag!=`null`].imageTag'
+
+      - name: Wait for ECS Service
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "Waiting for ECS service to be ready..."
+          sleep 60
+
+          echo "=== Waiting for ECS service to become stable ==="
+          timeout 300 aws ecs wait services-stable --cluster "renbooks-prod-api-cluster" --services "renbooks-prod-api" || echo "Service stability check timed out after 5 minutes"
+
+          echo "=== Checking final service status ==="
+          aws ecs describe-services --cluster renbooks-prod-api-cluster --services renbooks-prod-api --query 'services[0].{status:status,runningCount:runningCount,desiredCount:desiredCount,pendingCount:pendingCount}'
+
+      - name: Debug ECS Service
+        if: failure() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "=== ECS Service Status ==="
+          aws ecs describe-services --cluster renbooks-prod-api-cluster --services renbooks-prod-api
+
+          echo "=== ECS Tasks Status ==="
+          aws ecs list-tasks --cluster renbooks-prod-api-cluster --service-name renbooks-prod-api
+
+          TASK_ARNS=$(aws ecs list-tasks --cluster renbooks-prod-api-cluster --service-name renbooks-prod-api --query 'taskArns[]' --output text)
+          if [ ! -z "$TASK_ARNS" ]; then
+            echo "=== Task Details ==="
+            aws ecs describe-tasks --cluster renbooks-prod-api-cluster --tasks $TASK_ARNS
+
+            echo "=== Container Logs ==="
+            for TASK_ARN in $TASK_ARNS; do
+              aws logs get-log-events --log-group-name /ecs/renbooks-prod-api --log-stream-name ecs/$(echo $TASK_ARN | awk -F'/' '{print $NF}') --limit 50 || echo "No logs available for task"
+            done
+          fi
+
+      - name: Get ALB DNS Name
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        id: alb-dns
+        run: |
+          ALB_DNS=$(terraform output -raw api_url | sed 's|http://||')
+          echo "alb_dns=$ALB_DNS" >> $GITHUB_OUTPUT
+          echo "ALB DNS: $ALB_DNS"
+
+      - name: Health Check
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          ALB_DNS="${{ steps.alb-dns.outputs.alb_dns }}"
+          echo "Checking health at: http://$ALB_DNS/api/health"
+
+          for i in {1..10}; do
+            if curl -f -s "http://$ALB_DNS/api/health" > /dev/null; then
+              echo "✅ Production API is healthy (attempt $i)"
+              echo "status=healthy" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            echo "Attempt $i failed, waiting 30 seconds..."
+            sleep 30
+          done
+
+          echo "❌ Production API health check failed after 10 attempts"
+          echo "status=unhealthy" >> $GITHUB_OUTPUT
+          exit 1

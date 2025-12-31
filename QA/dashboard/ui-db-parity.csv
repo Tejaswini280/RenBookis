@@ -1,0 +1,15 @@
+UI Field,Table.Column,Type,Null/Default,Index/FK,Migration?,Seed?,Mismatch?,Action
+Total Expenses (calculated),Expense.amount,DECIMAL(12,2),NOT NULL,companyId index,Y,Y,No,None
+Monthly Expenses (calculated),Expense.amount,DECIMAL(12,2),NOT NULL,companyId,date index,Y,Y,No,None
+Budget Variance (calculated),Expense.amount + Category.budgetLimit,DECIMAL(12,2),NULL,companyId index,Y,Y,No,None
+Cash Flow Forecast (calculated),Expense.amount + Invoice.total,DECIMAL(12,2),NOT NULL,companyId index,Y,Y,No,None
+Revenue vs Expenses Trend (calculated),Expense.amount,DECIMAL(12,2),NOT NULL,companyId,date index,Y,Y,No,None
+Budget vs Actual (calculated),Expense.amount vs Category.budgetLimit,DECIMAL(12,2),NULL,companyId index,Y,Y,No,None
+Employees by Department,Employee.department,VARCHAR,NOT NULL,companyId index,Y,Y,No,None
+Project Status Distribution,Project.status,VARCHAR,NOT NULL,companyId,status index,Y,Y,No,None
+Invoice Trends,Invoice.total + Invoice.status,DECIMAL(12,2) + VARCHAR,NOT NULL,companyId index,Y,Y,No,None
+Expense Distribution (calculated),Expense.category + Expense.amount,VARCHAR + DECIMAL(12,2),NOT NULL,companyId,category index,Y,Y,No,None
+Recent Expenses List,Expense.description + Expense.amount + Expense.date + Expense.status,VARCHAR + DECIMAL(12,2) + DATE + VARCHAR,NOT NULL + NOT NULL + NOT NULL + NOT NULL,companyId,status index,Y,Y,No,None
+Time Range Filter (UI only),N/A,N/A,N/A,N/A,N/A,N/A,No,None - UI-only filter
+Chart Palette (UI only),N/A,N/A,N/A,N/A,N/A,N/A,No,None - UI-only theming
+Financial KPIs (calculated),Expense.amount + Category.budgetLimit + various aggregations,DECIMAL(12,2),NULL,companyId index,Y,Y,No,None

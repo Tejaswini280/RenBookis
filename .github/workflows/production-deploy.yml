@@ -1,0 +1,112 @@
+name: Deploy Production
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  trigger-production-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Trigger AWS CodePipeline
+        run: |
+          PIPELINE_NAME="renbooks-prod-pipeline"
+          echo "Triggering AWS CodePipeline: $PIPELINE_NAME"
+
+          # Start pipeline execution
+          EXECUTION_ID=$(aws codepipeline start-pipeline-execution \
+            --name $PIPELINE_NAME \
+            --query 'pipelineExecutionId' \
+            --output text)
+
+          if [ -z "$EXECUTION_ID" ]; then
+            echo "Failed to start pipeline execution"
+            exit 1
+          fi
+
+          echo "Pipeline execution started: $EXECUTION_ID"
+          echo "execution_id=$EXECUTION_ID" >> $GITHUB_OUTPUT
+
+          # Monitor pipeline execution
+          echo "Monitoring pipeline execution..."
+          MAX_ATTEMPTS=120  # 2 hours
+          ATTEMPT=1
+
+          while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
+            STATUS=$(aws codepipeline get-pipeline-execution \
+              --pipeline-name $PIPELINE_NAME \
+              --pipeline-execution-id $EXECUTION_ID \
+              --query 'pipelineExecution.status' \
+              --output text)
+
+            echo "Pipeline status: $STATUS (attempt $ATTEMPT/$MAX_ATTEMPTS)"
+
+            case $STATUS in
+              "Succeeded")
+                echo "✅ Production deployment completed successfully!"
+                exit 0
+                ;;
+              "Failed")
+                echo "❌ Production deployment failed"
+                aws codepipeline get-pipeline-execution \
+                  --pipeline-name $PIPELINE_NAME \
+                  --pipeline-execution-id $EXECUTION_ID
+                exit 1
+                ;;
+              "Cancelled")
+                echo "⚠️ Production deployment was cancelled"
+                exit 1
+                ;;
+            esac
+
+            sleep 60
+            ATTEMPT=$((ATTEMPT + 1))
+          done
+
+          echo "⏰ Production deployment timed out after 2 hours"
+          exit 1
+
+      - name: Post-deployment health check
+        run: |
+          echo "Performing post-deployment health check..."
+
+          # Wait a bit for services to be ready
+          sleep 30
+
+          # Get ALB DNS name
+          ALB_DNS=$(aws elbv2 describe-load-balancers \
+            --names renbooks-prod-api \
+            --query 'LoadBalancers[0].DNSName' \
+            --output text 2>/dev/null || echo "")
+
+          if [ -n "$ALB_DNS" ]; then
+            echo "Checking health at: http://$ALB_DNS/api/health"
+
+            # Health check with retries
+            for i in {1..10}; do
+              if curl -f -s "http://$ALB_DNS/api/health" > /dev/null; then
+                echo "✅ Production API is healthy (attempt $i)"
+                break
+              fi
+
+              if [ $i -eq 10 ]; then
+                echo "❌ Production API health check failed after 10 attempts"
+                exit 1
+              fi
+
+              echo "Attempt $i failed, waiting 30 seconds..."
+              sleep 30
+            done
+          else
+            echo "⚠️ Could not determine ALB DNS name"
+          fi

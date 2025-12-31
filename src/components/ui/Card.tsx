@@ -1,0 +1,111 @@
+import React from 'react';
+import { clsx } from 'clsx';
+
+interface CardProps {
+  children: React.ReactNode;
+  className?: string;
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+}
+
+export const Card: React.FC<CardProps> = ({
+  children,
+  className,
+  padding = 'md'
+}) => {
+  return (
+    <div
+      className={clsx(
+        'bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 transition-shadow duration-200 hover:shadow-md overflow-hidden',
+        {
+          'p-0': padding === 'none',
+          'p-4': padding === 'sm',
+          'p-6': padding === 'md',
+          'p-8': padding === 'lg',
+        },
+        className
+      )}
+    >
+      {children}
+    </div>
+  );
+};
+
+interface CardHeaderProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const CardHeader: React.FC<CardHeaderProps> = ({
+  children,
+  className
+}) => {
+  return (
+    <div className={clsx('flex flex-col space-y-1.5 p-6', className)}>
+      {children}
+    </div>
+  );
+};
+
+interface CardTitleProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const CardTitle: React.FC<CardTitleProps> = ({
+  children,
+  className
+}) => {
+  return (
+    <h3 className={clsx('text-2xl font-semibold leading-none tracking-tight', className)}>
+      {children}
+    </h3>
+  );
+};
+
+interface CardDescriptionProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const CardDescription: React.FC<CardDescriptionProps> = ({
+  children,
+  className
+}) => {
+  return (
+    <p className={clsx('text-sm text-muted-foreground', className)}>
+      {children}
+    </p>
+  );
+};
+
+interface CardContentProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const CardContent: React.FC<CardContentProps> = ({
+  children,
+  className
+}) => {
+  return (
+    <div className={clsx('p-6 pt-0', className)}>
+      {children}
+    </div>
+  );
+};
+
+interface CardFooterProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const CardFooter: React.FC<CardFooterProps> = ({
+  children,
+  className
+}) => {
+  return (
+    <div className={clsx('flex items-center p-6 pt-0', className)}>
+      {children}
+    </div>
+  );
+};

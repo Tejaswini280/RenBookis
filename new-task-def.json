@@ -1,0 +1,62 @@
+{
+  "family": "renbooks-staging-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::489407728240:role/renbooks-staging-api-task-exec",
+  "taskRoleArn": "arn:aws:iam::489407728240:role/renbooks-staging-api-task-role",
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "489407728240.dkr.ecr.ap-south-1.amazonaws.com/renbooks-staging-server:latest",
+      "cpu": 0,
+      "portMappings": [
+        {
+          "containerPort": 4000,
+          "hostPort": 4000,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "environment": [
+        {
+          "name": "NODE_ENV",
+          "value": "staging"
+        },
+        {
+          "name": "DATABASE_URL",
+          "value": "postgresql://renbooks_staging_user:%25%7BvP41%3DDT%7B%21Sd%2CT2%7BM%7C7@renbooks-staging-pg.c1k2yqceu5v4.ap-south-1.rds.amazonaws.com:5432/renbooks_staging_db?schema=public&sslmode=require"
+        },
+        {
+          "name": "PORT",
+          "value": "4000"
+        },
+        {
+          "name": "S3_REGION",
+          "value": "ap-south-1"
+        },
+        {
+          "name": "S3_BUCKET",
+          "value": "renbooks-staging-receipts"
+        },
+        {
+          "name": "JWT_SECRET",
+          "value": "dev_secret_key_change_in_production"
+        },
+        {
+          "name": "ENABLE_SEED",
+          "value": "true"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/renbooks-staging-api",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,551 @@
+{
+  "models": [
+    {
+      "name": "Company",
+      "file": "server/prisma/schema.prisma:8",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "taxId", "type": "String", "constraints": ["optional"]},
+        {"name": "address", "type": "String", "constraints": ["optional"]},
+        {"name": "industry", "type": "String", "constraints": ["optional"]},
+        {"name": "foundedYear", "type": "Int", "constraints": ["optional"]},
+        {"name": "currency", "type": "String", "constraints": ["@default(\"USD\")"]},
+        {"name": "fiscalYearStart", "type": "String", "constraints": ["@default(\"January\")"]},
+        {"name": "timezone", "type": "String", "constraints": ["@default(\"America/Los_Angeles\")"]},
+        {"name": "requireApproval", "type": "Boolean", "constraints": ["@default(true)"]},
+        {"name": "autoApproveUnder", "type": "Boolean", "constraints": ["@default(false)"]},
+        {"name": "requireReceipts", "type": "Boolean", "constraints": ["@default(true)"]},
+        {"name": "rbac", "type": "Json", "constraints": ["optional"]},
+        {"name": "notifications", "type": "Json", "constraints": ["optional"]},
+        {"name": "security", "type": "Json", "constraints": ["optional"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "one-to-many", "target": "User", "field": "users"},
+        {"type": "one-to-many", "target": "Category", "field": "categories"},
+        {"type": "one-to-many", "target": "Employee", "field": "employees"},
+        {"type": "one-to-many", "target": "Expense", "field": "expenses"},
+        {"type": "one-to-many", "target": "Client", "field": "clients"},
+        {"type": "one-to-many", "target": "Invoice", "field": "invoices"},
+        {"type": "one-to-many", "target": "BillPayment", "field": "billPayments"},
+        {"type": "one-to-many", "target": "RecurringExpense", "field": "recurringExpenses"},
+        {"type": "one-to-many", "target": "Integration", "field": "integrations"},
+        {"type": "one-to-many", "target": "Project", "field": "projects"},
+        {"type": "one-to-many", "target": "TimeEntry", "field": "timeEntries"}
+      ]
+    },
+    {
+      "name": "User",
+      "file": "server/prisma/schema.prisma:32",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "email", "type": "String", "constraints": ["@unique"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "password", "type": "String", "constraints": ["required"]},
+        {"name": "role", "type": "Role", "constraints": ["required"]},
+        {"name": "avatar", "type": "String", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]},
+        {"name": "mfaEnabled", "type": "Boolean", "constraints": ["@default(false)"]},
+        {"name": "mfaSecret", "type": "String", "constraints": ["optional"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"}
+      ]
+    },
+    {
+      "name": "Expense",
+      "file": "server/prisma/schema.prisma:48",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "amount", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "amountBase", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "currency", "type": "String", "constraints": ["@default(\"USD\")"]},
+        {"name": "fxRate", "type": "Decimal", "constraints": ["@db.Decimal(12,6)", "@default(1)"]},
+        {"name": "category", "type": "String", "constraints": ["required"]},
+        {"name": "subcategory", "type": "String", "constraints": ["optional"]},
+        {"name": "description", "type": "String", "constraints": ["required"]},
+        {"name": "date", "type": "DateTime", "constraints": ["required"]},
+        {"name": "merchant", "type": "String", "constraints": ["optional"]},
+        {"name": "status", "type": "ExpenseStatus", "constraints": ["@default(Draft)"]},
+        {"name": "receiptUrl", "type": "String", "constraints": ["optional"]},
+        {"name": "employeeId", "type": "String", "constraints": ["required"]},
+        {"name": "employeeName", "type": "String", "constraints": ["required"]},
+        {"name": "paymentMethod", "type": "String", "constraints": ["optional"]},
+        {"name": "notes", "type": "String", "constraints": ["optional"]},
+        {"name": "projectId", "type": "String", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]},
+        {"name": "updatedAt", "type": "DateTime", "constraints": ["@updatedAt"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"},
+        {"type": "many-to-one", "target": "Project", "field": "project"}
+      ]
+    },
+    {
+      "name": "Category",
+      "file": "server/prisma/schema.prisma:85",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "type", "type": "String", "constraints": ["required"]},
+        {"name": "budgetLimit", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"}
+      ]
+    },
+    {
+      "name": "Employee",
+      "file": "server/prisma/schema.prisma:140",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "email", "type": "String", "constraints": ["required"]},
+        {"name": "role", "type": "Role", "constraints": ["required"]},
+        {"name": "department", "type": "String", "constraints": ["required"]},
+        {"name": "position", "type": "String", "constraints": ["required"]},
+        {"name": "salary", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "hireDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "status", "type": "String", "constraints": ["required"]},
+        {"name": "avatar", "type": "String", "constraints": ["optional"]},
+        {"name": "phone", "type": "String", "constraints": ["optional"]},
+        {"name": "address", "type": "String", "constraints": ["optional"]},
+        {"name": "managerId", "type": "String", "constraints": ["optional"]},
+        {"name": "emergencyContact", "type": "Json", "constraints": ["optional"]},
+        {"name": "benefits", "type": "Json", "constraints": ["optional"]},
+        {"name": "performanceReviews", "type": "Json", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"},
+        {"type": "many-to-one", "target": "Employee", "field": "manager"},
+        {"type": "one-to-many", "target": "Employee", "field": "directReports"},
+        {"type": "one-to-many", "target": "LeaveRequest", "field": "leaveRequests"},
+        {"type": "one-to-many", "target": "Payroll", "field": "payrolls"},
+        {"type": "one-to-many", "target": "TimeEntry", "field": "timeEntries"},
+        {"type": "one-to-many", "target": "ProjectAssignment", "field": "projectAssignments"},
+        {"type": "one-to-many", "target": "Project", "field": "managedProjects"}
+      ]
+    },
+    {
+      "name": "Project",
+      "file": "server/prisma/schema.prisma:220",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "description", "type": "String", "constraints": ["optional"]},
+        {"name": "startDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "endDate", "type": "DateTime", "constraints": ["optional"]},
+        {"name": "status", "type": "String", "constraints": ["@default(\"Active\")"]},
+        {"name": "budget", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "optional"]},
+        {"name": "clientId", "type": "String", "constraints": ["optional"]},
+        {"name": "managerId", "type": "String", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]},
+        {"name": "updatedAt", "type": "DateTime", "constraints": ["@updatedAt"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"},
+        {"type": "many-to-one", "target": "Client", "field": "client"},
+        {"type": "many-to-one", "target": "Employee", "field": "manager"},
+        {"type": "one-to-many", "target": "ProjectAssignment", "field": "assignments"},
+        {"type": "one-to-many", "target": "Expense", "field": "expenses"},
+        {"type": "one-to-many", "target": "TimeEntry", "field": "timeEntries"}
+      ]
+    },
+    {
+      "name": "TimeEntry",
+      "file": "server/prisma/schema.prisma:300",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "employeeId", "type": "String", "constraints": ["required"]},
+        {"name": "projectId", "type": "String", "constraints": ["optional"]},
+        {"name": "date", "type": "DateTime", "constraints": ["required"]},
+        {"name": "startTime", "type": "DateTime", "constraints": ["required"]},
+        {"name": "endTime", "type": "DateTime", "constraints": ["optional"]},
+        {"name": "hours", "type": "Decimal", "constraints": ["@db.Decimal(5,2)", "required"]},
+        {"name": "description", "type": "String", "constraints": ["optional"]},
+        {"name": "category", "type": "String", "constraints": ["optional"]},
+        {"name": "billable", "type": "Boolean", "constraints": ["@default(true)"]},
+        {"name": "approved", "type": "Boolean", "constraints": ["@default(false)"]},
+        {"name": "approvedBy", "type": "String", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]},
+        {"name": "updatedAt", "type": "DateTime", "constraints": ["@updatedAt"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"},
+        {"type": "many-to-one", "target": "Employee", "field": "employee"},
+        {"type": "many-to-one", "target": "Project", "field": "project"}
+      ]
+    },
+    {
+      "name": "Client",
+      "file": "server/prisma/schema.prisma:95",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "email", "type": "String", "constraints": ["required"]},
+        {"name": "phone", "type": "String", "constraints": ["optional"]},
+        {"name": "address", "type": "String", "constraints": ["optional"]},
+        {"name": "taxId", "type": "String", "constraints": ["optional"]},
+        {"name": "paymentTerms", "type": "Int", "constraints": ["required"]},
+        {"name": "status", "type": "String", "constraints": ["required"]},
+        {"name": "totalBilled", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "totalPaid", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"},
+        {"type": "one-to-many", "target": "Invoice", "field": "invoices"},
+        {"type": "one-to-many", "target": "Project", "field": "projects"}
+      ]
+    },
+    {
+      "name": "Invoice",
+      "file": "server/prisma/schema.prisma:115",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "invoiceNumber", "type": "String", "constraints": ["required"]},
+        {"name": "clientId", "type": "String", "constraints": ["required"]},
+        {"name": "issueDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "dueDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "subtotal", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "taxRate", "type": "Decimal", "constraints": ["@db.Decimal(5,2)", "required"]},
+        {"name": "taxAmount", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "total", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "status", "type": "String", "constraints": ["required"]},
+        {"name": "paymentMethod", "type": "String", "constraints": ["optional"]},
+        {"name": "paidDate", "type": "DateTime", "constraints": ["optional"]},
+        {"name": "notes", "type": "String", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]},
+        {"name": "updatedAt", "type": "DateTime", "constraints": ["@updatedAt"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"},
+        {"type": "many-to-one", "target": "Client", "field": "client"},
+        {"type": "one-to-many", "target": "InvoiceItem", "field": "items"}
+      ]
+    },
+    {
+      "name": "InvoiceItem",
+      "file": "server/prisma/schema.prisma:105",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "description", "type": "String", "constraints": ["required"]},
+        {"name": "quantity", "type": "Int", "constraints": ["required"]},
+        {"name": "rate", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "amount", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "invoiceId", "type": "String", "constraints": ["required"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Invoice", "field": "invoice"}
+      ]
+    },
+    {
+      "name": "Payroll",
+      "file": "server/prisma/schema.prisma:200",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "employeeId", "type": "String", "constraints": ["required"]},
+        {"name": "employeeName", "type": "String", "constraints": ["required"]},
+        {"name": "period", "type": "String", "constraints": ["required"]},
+        {"name": "grossPay", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "taxes", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "insurance", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "retirement", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "other", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "netPay", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "status", "type": "String", "constraints": ["required"]},
+        {"name": "payDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Employee", "field": "employee"}
+      ]
+    },
+    {
+      "name": "LeaveRequest",
+      "file": "server/prisma/schema.prisma:185",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "employeeId", "type": "String", "constraints": ["required"]},
+        {"name": "employeeName", "type": "String", "constraints": ["required"]},
+        {"name": "type", "type": "String", "constraints": ["required"]},
+        {"name": "startDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "endDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "days", "type": "Int", "constraints": ["required"]},
+        {"name": "reason", "type": "String", "constraints": ["required"]},
+        {"name": "status", "type": "String", "constraints": ["required"]},
+        {"name": "approvedBy", "type": "String", "constraints": ["optional"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]},
+        {"name": "updatedAt", "type": "DateTime", "constraints": ["@updatedAt"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Employee", "field": "employee"}
+      ]
+    },
+    {
+      "name": "ProjectAssignment",
+      "file": "server/prisma/schema.prisma:250",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "projectId", "type": "String", "constraints": ["required"]},
+        {"name": "employeeId", "type": "String", "constraints": ["required"]},
+        {"name": "role", "type": "String", "constraints": ["required"]},
+        {"name": "startDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "endDate", "type": "DateTime", "constraints": ["optional"]},
+        {"name": "allocation", "type": "Decimal", "constraints": ["@db.Decimal(5,2)", "@default(100)"]},
+        {"name": "hourlyRate", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "optional"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Project", "field": "project"},
+        {"type": "many-to-one", "target": "Employee", "field": "employee"}
+      ]
+    },
+    {
+      "name": "RecurringExpense",
+      "file": "server/prisma/schema.prisma:75",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "amount", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "currency", "type": "String", "constraints": ["@default(\"USD\")"]},
+        {"name": "fxRate", "type": "Decimal", "constraints": ["@db.Decimal(12,6)", "@default(1)"]},
+        {"name": "category", "type": "String", "constraints": ["required"]},
+        {"name": "description", "type": "String", "constraints": ["required"]},
+        {"name": "cadence", "type": "String", "constraints": ["required"]},
+        {"name": "nextRunDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"}
+      ]
+    },
+    {
+      "name": "BillPayment",
+      "file": "server/prisma/schema.prisma:135",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "vendorId", "type": "String", "constraints": ["required"]},
+        {"name": "vendorName", "type": "String", "constraints": ["required"]},
+        {"name": "amount", "type": "Decimal", "constraints": ["@db.Decimal(12,2)", "required"]},
+        {"name": "dueDate", "type": "DateTime", "constraints": ["required"]},
+        {"name": "description", "type": "String", "constraints": ["required"]},
+        {"name": "category", "type": "String", "constraints": ["required"]},
+        {"name": "status", "type": "String", "constraints": ["required"]},
+        {"name": "paymentDate", "type": "DateTime", "constraints": ["optional"]},
+        {"name": "paymentMethod", "type": "String", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]},
+        {"name": "createdAt", "type": "DateTime", "constraints": ["@default(now())"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"}
+      ]
+    },
+    {
+      "name": "Integration",
+      "file": "server/prisma/schema.prisma:210",
+      "fields": [
+        {"name": "id", "type": "String", "constraints": ["@id", "@default(cuid())"]},
+        {"name": "name", "type": "String", "constraints": ["required"]},
+        {"name": "type", "type": "String", "constraints": ["required"]},
+        {"name": "status", "type": "String", "constraints": ["@default(\"Disconnected\")"]},
+        {"name": "lastSync", "type": "DateTime", "constraints": ["optional"]},
+        {"name": "settings", "type": "Json", "constraints": ["optional"]},
+        {"name": "companyId", "type": "String", "constraints": ["required"]}
+      ],
+      "relations": [
+        {"type": "many-to-one", "target": "Company", "field": "company"}
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Role",
+      "values": ["SuperAdmin", "Admin", "Accountant", "Employee", "Manager"]
+    },
+    {
+      "name": "ExpenseStatus",
+      "values": ["Draft", "Pending", "Approved", "Rejected"]
+    }
+  ],
+  "issues": [
+    {
+      "type": "missing_index",
+      "description": "No unique index on (companyId, name) for Category model",
+      "severity": "high",
+      "impact": "Potential duplicate categories per company"
+    },
+    {
+      "type": "missing_index", 
+      "description": "No index on (companyId, employeeId) for Expense model",
+      "severity": "medium",
+      "impact": "Slow queries when filtering expenses by employee"
+    },
+    {
+      "type": "missing_index",
+      "description": "No index on (companyId, date) for Expense model", 
+      "severity": "medium",
+      "impact": "Slow date range queries"
+    },
+    {
+      "type": "missing_index",
+      "description": "No index on (companyId, status) for Expense model",
+      "severity": "medium", 
+      "impact": "Slow status filtering"
+    },
+    {
+      "type": "missing_index",
+      "description": "No index on (companyId, employeeId, date) for TimeEntry model",
+      "severity": "medium",
+      "impact": "Slow time tracking queries"
+    },
+    {
+      "type": "missing_index",
+      "description": "No index on (companyId, clientId) for Invoice model",
+      "severity": "medium",
+      "impact": "Slow client invoice queries"
+    },
+    {
+      "type": "missing_index",
+      "description": "No index on (companyId, dueDate) for Invoice model",
+      "severity": "medium",
+      "impact": "Slow aging report queries"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Expense.employeeId has no FK constraint to Employee.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Expense.projectId has no FK constraint to Project.id", 
+      "severity": "medium",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "TimeEntry.employeeId has no FK constraint to Employee.id",
+      "severity": "high", 
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "TimeEntry.projectId has no FK constraint to Project.id",
+      "severity": "medium",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Invoice.clientId has no FK constraint to Client.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Project.clientId has no FK constraint to Client.id",
+      "severity": "medium",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Project.managerId has no FK constraint to Employee.id",
+      "severity": "medium",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Employee.managerId has no FK constraint to Employee.id",
+      "severity": "medium",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "Payroll.employeeId has no FK constraint to Employee.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "LeaveRequest.employeeId has no FK constraint to Employee.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "ProjectAssignment.projectId has no FK constraint to Project.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "ProjectAssignment.employeeId has no FK constraint to Employee.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_foreign_key",
+      "description": "InvoiceItem.invoiceId has no FK constraint to Invoice.id",
+      "severity": "high",
+      "impact": "Data integrity risk"
+    },
+    {
+      "type": "missing_cascade",
+      "description": "No ON DELETE CASCADE for Company -> User relation",
+      "severity": "medium",
+      "impact": "Orphaned users when company is deleted"
+    },
+    {
+      "type": "missing_cascade",
+      "description": "No ON DELETE CASCADE for Company -> Expense relation", 
+      "severity": "medium",
+      "impact": "Orphaned expenses when company is deleted"
+    },
+    {
+      "type": "missing_cascade",
+      "description": "No ON DELETE CASCADE for Employee -> TimeEntry relation",
+      "severity": "medium",
+      "impact": "Orphaned time entries when employee is deleted"
+    },
+    {
+      "type": "missing_cascade",
+      "description": "No ON DELETE CASCADE for Project -> TimeEntry relation",
+      "severity": "medium",
+      "impact": "Orphaned time entries when project is deleted"
+    },
+    {
+      "type": "missing_cascade",
+      "description": "No ON DELETE CASCADE for Invoice -> InvoiceItem relation",
+      "severity": "medium",
+      "impact": "Orphaned invoice items when invoice is deleted"
+    },
+    {
+      "type": "data_type_concern",
+      "description": "Currency fields use String instead of enum",
+      "severity": "low",
+      "impact": "Potential invalid currency codes"
+    },
+    {
+      "type": "data_type_concern",
+      "description": "Status fields use String instead of enum",
+      "severity": "low", 
+      "impact": "Potential invalid status values"
+    },
+    {
+      "type": "data_type_concern",
+      "description": "Role field in Employee model conflicts with User.Role enum",
+      "severity": "high",
+      "impact": "Type inconsistency between User and Employee roles"
+    }
+  ]
+}

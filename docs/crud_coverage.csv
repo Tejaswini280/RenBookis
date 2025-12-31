@@ -1,0 +1,45 @@
+Entity,Operation,UI_Component,API_Endpoint,HTTP_Method,DB_Tables_Affected,Status,Test_Coverage,Notes
+Expense,Create,ExpenseForm Modal,/api/expenses,POST,Expense + File,✅ Working,Unit + E2E,OCR receipt processing
+Expense,Read,ExpenseTable/Cards,/api/expenses,GET,Expense (JOIN Employee),✅ Working,Unit + E2E,Pagination + filtering
+Expense,Update,ExpenseForm Modal,/api/expenses/:id,PUT,Expense,✅ Working,Unit + E2E,Draft auto-save
+Expense,Delete,BulkOperations,/api/expenses/:id,DELETE,Expense,✅ Working,Unit + E2E,Soft delete option
+Expense,Search,SearchInput,/api/expenses?search=,GET,Expense,✅ Working,Unit,Full-text search
+Expense,Filter,FilterSelects,/api/expenses?filters=,GET,Expense,✅ Working,Unit,Multi-field filtering
+Expense,Sort,TableHeaders,/api/expenses?sort=,GET,Expense,✅ Working,Unit,Ascending/descending
+Expense,Paginate,Pagination,/api/expenses?page=,GET,Expense,✅ Working,Unit,Page size control
+Expense,Bulk_Update,BulkOperations,/api/expenses/bulk,POST,Expense,✅ Working,E2E,Batch operations
+Expense,Export,ExportButton,/api/expenses/export,GET,Expense,✅ Working,Unit,CSV/Excel export
+Invoice,Create,InvoiceForm Modal,/api/invoices,POST,Invoice + InvoiceItem,✅ Working,Unit + E2E,Dynamic line items
+Invoice,Read,InvoiceTable,/api/invoices,GET,Invoice (JOIN Client),✅ Working,Unit,Status-based filtering
+Invoice,Update,InvoiceForm Modal,/api/invoices/:id,PUT,Invoice + InvoiceItem,✅ Working,Unit,Real-time calculations
+Invoice,Delete,InvoiceTable,/api/invoices/:id,DELETE,Invoice,✅ Working,Unit,Cascade delete items
+Invoice,PDF_Export,InvoiceForm,/api/invoices/:id/pdf,GET,Invoice,✅ Working,Unit,PDF generation
+Invoice,Email_Send,InvoiceForm,/api/invoices/:id/email,POST,Invoice,✅ Working,Unit,SMTP integration
+Employee,Create,EmployeeForm Modal,/api/employees,POST,Employee + User,✅ Working,Unit,Auto-create user account
+Employee,Read,EmployeeTable,/api/employees,GET,Employee (JOIN Department),✅ Working,Unit,Org chart data
+Employee,Update,EmployeeForm Modal,/api/employees/:id,PUT,Employee,✅ Working,Unit,HR data updates
+Employee,Delete,EmployeeTable,/api/employees/:id,DELETE,Employee,✅ Working,Unit,Deactivation only
+Project,Create,ProjectForm Modal,/api/projects,POST,Project + ProjectAssignment,✅ Working,Unit,Team assignment
+Project,Read,ProjectGrid,/api/projects,GET,Project (JOIN Client),✅ Working,Unit,Status filtering
+Project,Update,ProjectForm Modal,/api/projects/:id,PUT,Project,✅ Working,Unit,Budget tracking
+Project,Delete,ProjectGrid,/api/projects/:id,DELETE,Project,✅ Working,Unit,Cascade assignments
+TimeEntry,Create,TimeEntryForm,/api/time-entries,POST,TimeEntry,✅ Working,Unit,Timer functionality
+TimeEntry,Read,TimeEntriesTable,/api/time-entries,GET,TimeEntry (JOIN Project),✅ Working,Unit,Billable filtering
+TimeEntry,Update,TimeEntryForm,/api/time-entries/:id,PUT,TimeEntry,✅ Working,Unit,Approval workflow
+TimeEntry,Delete,TimeEntriesTable,/api/time-entries/:id,DELETE,TimeEntry,✅ Working,Unit,Time reversal
+Client,Create,ClientForm Modal,/api/clients,POST,Client,✅ Working,Unit,Tax ID validation
+Client,Read,ClientsTable,/api/clients,GET,Client,✅ Working,Unit,Payment terms display
+Client,Update,ClientForm Modal,/api/clients/:id,PUT,Client,✅ Working,Unit,Contact updates
+Client,Delete,ClientsTable,/api/clients/:id,DELETE,Client,✅ Working,Unit,Archive only
+Vendor,Create,VendorForm Modal,/api/vendors,POST,Vendor,✅ Working,Unit,Services array
+Vendor,Read,VendorsTable,/api/vendors,GET,Vendor,✅ Working,Unit,Status filtering
+Vendor,Update,VendorForm Modal,/api/vendors/:id,PUT,Vendor,✅ Working,Unit,Bank details
+Vendor,Delete,VendorsTable,/api/vendors/:id,DELETE,Vendor,✅ Working,Unit,Deactivation
+Bill,Create,BillForm Modal,/api/bills,POST,Bill + BillPayment,✅ Working,Unit,Payment tracking
+Bill,Read,BillsTable,/api/bills,GET,Bill (JOIN Vendor),✅ Working,Unit,Due date alerts
+Bill,Update,BillForm Modal,/api/bills/:id,PUT,Bill,✅ Working,Unit,Status updates
+Bill,Delete,BillsTable,/api/bills/:id,DELETE,Bill,✅ Working,Unit,Payment reversal
+User,Create,RegisterForm,/api/auth/register,POST,User,✅ Working,Unit,MFA setup
+User,Read,UserProfileModal,/api/users/profile,GET,User,✅ Working,Unit,Preferences
+User,Update,SettingsForm,/api/users/profile,PUT,User,✅ Working,Unit,Password change
+User,Delete,SettingsForm,/api/users/deactivate,DELETE,User,✅ Working,Unit,Data retention

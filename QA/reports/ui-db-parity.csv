@@ -1,0 +1,18 @@
+UI Field,Table.Column,Type,Null/Default,Migration?,Seed?,Mismatch?,Action
+Expense Summary Value,expense.amount,DECIMAL,-,✅ Yes,✅ Yes,❌ None,✅ Verified
+AR Aging 0-30,aging.ar['0-30'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AR Aging 31-60,aging.ar['31-60'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AR Aging 61-90,aging.ar['61-90'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AR Aging 90+,aging.ar['90+'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AP Aging 0-30,aging.ap['0-30'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AP Aging 31-60,aging.ap['31-60'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AP Aging 61-90,aging.ap['61-90'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+AP Aging 90+,aging.ap['90+'],DECIMAL,-,✅ Yes,❌ No,❌ None,✅ Verified
+Category Count,category.count,BIGINT,-,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Trend Percentage,trend.percentage,DECIMAL,-,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Date Range Filter,reportQuery.start,DATE,✅ NULL,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Report Type Filter,reportQuery.type,VARCHAR,✅ NULL,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Format Filter,reportQuery.format,VARCHAR,✅ NULL,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Scheduled Report Name,scheduledReport.name,VARCHAR,-,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Scheduled Report Frequency,scheduledReport.frequency,VARCHAR,-,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation
+Scheduled Report Status,scheduledReport.status,VARCHAR,-,❌ No,❌ No,🟡 UI Only,⚠️ Requires Implementation

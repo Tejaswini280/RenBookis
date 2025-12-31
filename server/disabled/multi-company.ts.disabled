@@ -1,0 +1,651 @@
+import { Router, Request, Response } from 'express';
+import { authMiddleware } from './auth.js';
+import type { PrismaClient } from '@prisma/client';
+
+const router = Router();
+
+// Multi-Company Workflows Service Class
+class MultiCompanyService {
+  private prisma: PrismaClient;
+
+  constructor(prisma: PrismaClient) {
+    this.prisma = prisma;
+  }
+
+  // Company Relationships Management
+  async createCompanyRelationship(
+    companyId: string,
+    relatedCompanyId: string,
+    relationshipType: string,
+    permissions?: any,
+    metadata?: any
+  ) {
+    // Check if relationship already exists
+    const existing = await this.prisma.companyRelationships.findFirst({
+      where: {
+        OR: [
+          { companyId, relatedCompanyId },
+          { companyId: relatedCompanyId, relatedCompanyId: companyId }
+        ]
+      }
+    });
+
+    if (existing) {
+      throw new Error('Relationship already exists between these companies');
+    }
+
+    return await this.prisma.companyRelationships.create({
+      data: {
+        companyId,
+        relatedCompanyId,
+        relationshipType,
+        permissions,
+        metadata,
+        status: 'active'
+      },
+      include: {
+        relatedCompany: {
+          select: { id: true, name: true, industry: true }
+        }
+      }
+    });
+  }
+
+  // Shared Resources Management
+  async shareResource(
+    companyId: string,
+    resourceType: string,
+    resourceId: string,
+    sharedWithCompanyId: string,
+    accessLevel: string = 'read',
+    permissions?: any,
+    expiresAt?: Date
+  ) {
+    // Verify companies have a relationship
+    const relationship = await this.prisma.companyRelationship.findFirst({
+      where: {
+        OR: [
+          { companyId, relatedCompanyId: sharedWithCompanyId },
+          { companyId: sharedWithCompanyId, relatedCompanyId: companyId }
+        ],
+        status: 'active'
+      }
+    });
+
+    if (!relationship) {
+      throw new Error('Companies must have an active relationship to share resources');
+    }
+
+    return await this.prisma.sharedResource.create({
+      data: {
+        companyId,
+        resourceType,
+        resourceId,
+        sharedWithCompanyId,
+        accessLevel,
+        permissions,
+        expiresAt
+      }
+    });
+  }
+
+  // Inter-Company Transactions
+  async createInterCompanyTransaction(
+    fromCompanyId: string,
+    toCompanyId: string,
+    transactionType: string,
+    amount: number,
+    description: string,
+    referenceId?: string,
+    dueDate?: Date,
+    metadata?: any
+  ) {
+    return await this.prisma.interCompanyTransaction.create({
+      data: {
+        fromCompanyId,
+        toCompanyId,
+        transactionType,
+        amount,
+        description,
+        referenceId,
+        dueDate,
+        metadata,
+        status: 'pending'
+      },
+      include: {
+        fromCompany: { select: { id: true, name: true } },
+        toCompany: { select: { id: true, name: true } }
+      }
+    });
+  }
+
+  // Company Hierarchy Management
+  async createCompanyHierarchy(companyId: string, parentCompanyId?: string) {
+    let level = 0;
+    let path = companyId;
+
+    if (parentCompanyId) {
+      const parentHierarchy = await this.prisma.companyHierarchy.findFirst({
+        where: { companyId: parentCompanyId }
+      });
+
+      if (!parentHierarchy) {
+        throw new Error('Parent company hierarchy not found');
+      }
+
+      level = parentHierarchy.level + 1;
+      path = `${parentHierarchy.path}.${companyId}`;
+    }
+
+    return await this.prisma.companyHierarchy.create({
+      data: {
+        companyId,
+        parentCompanyId,
+        level,
+        path
+      }
+    });
+  }
+
+  // Get accessible resources for a company
+  async getAccessibleResources(companyId: string, resourceType?: string) {
+    const where: any = { sharedWithCompanyId: companyId };
+    if (resourceType) {
+      where.resourceType = resourceType;
+    }
+
+    return await this.prisma.sharedResource.findMany({
+      where,
+      include: {
+        company: { select: { id: true, name: true } }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  // Get company relationships
+  async getCompanyRelationships(companyId: string, relationshipType?: string) {
+    const where: any = {
+      OR: [
+        { companyId },
+        { relatedCompanyId: companyId }
+      ]
+    };
+
+    if (relationshipType) {
+      where.relationshipType = relationshipType;
+    }
+
+    return await this.prisma.companyRelationship.findMany({
+      where,
+      include: {
+        company: { select: { id: true, name: true, industry: true } },
+        relatedCompany: { select: { id: true, name: true, industry: true } }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+}
+
+// Initialize service
+let multiCompanyService: MultiCompanyService;
+
+// Routes
+
+// Initialize service middleware
+const initMultiCompanyService = (req: Request, res: Response, next: any) => {
+  if (!multiCompanyService) {
+    const { prisma } = req as any;
+    multiCompanyService = new MultiCompanyService(prisma);
+  }
+  next();
+};
+
+// Company Relationships
+router.post('/relationships', authMiddleware(), initMultiCompanyService, async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.user as { companyId: string };
+    const { relatedCompanyId, relationshipType, permissions, metadata } = req.body;
+
+    if (!relatedCompanyId || !relationshipType) {
+      return res.status(400).json({ error: 'Related company ID and relationship type are required' });
+    }
+
+    const relationship = await multiCompanyService.createCompanyRelationship(
+      companyId,
+      relatedCompanyId,
+      relationshipType,
+      permissions,
+      metadata
+    );
+
+    res.json(relationship);
+  } catch (error) {
+    console.error('Failed to create company relationship:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to create company relationship' });
+  }
+});
+
+router.get('/relationships', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { relationshipType } = req.query as any;
+
+    const relationships = await multiCompanyService.getCompanyRelationships(companyId, relationshipType);
+    res.json({ relationships });
+  } catch (error) {
+    console.error('Failed to fetch company relationships:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to fetch company relationships' });
+  }
+});
+
+router.put('/relationships/:id', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { id } = req.params;
+    const { status, permissions, metadata } = req.body;
+
+    const relationship = await prisma.companyRelationship.findFirst({
+      where: { id, OR: [{ companyId }, { relatedCompanyId: companyId }] }
+    });
+
+    if (!relationship) {
+      return res.status(404).json({ error: 'Company relationship not found' });
+    }
+
+    const updated = await prisma.companyRelationship.update({
+      where: { id },
+      data: { status, permissions, metadata, updatedAt: new Date() }
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error('Failed to update company relationship:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to update company relationship' });
+  }
+});
+
+router.delete('/relationships/:id', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { id } = req.params;
+
+    const relationship = await prisma.companyRelationship.findFirst({
+      where: { id, OR: [{ companyId }, { relatedCompanyId: companyId }] }
+    });
+
+    if (!relationship) {
+      return res.status(404).json({ error: 'Company relationship not found' });
+    }
+
+    await prisma.companyRelationship.delete({ where: { id } });
+    res.json({ message: 'Company relationship deleted successfully' });
+  } catch (error) {
+    console.error('Failed to delete company relationship:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to delete company relationship' });
+  }
+});
+
+// Shared Resources
+router.post('/resources/share', authMiddleware(), initMultiCompanyService, async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.user as { companyId: string };
+    const { resourceType, resourceId, sharedWithCompanyId, accessLevel, permissions, expiresAt } = req.body;
+
+    if (!resourceType || !resourceId || !sharedWithCompanyId) {
+      return res.status(400).json({ error: 'Resource type, resource ID, and target company are required' });
+    }
+
+    const sharedResource = await multiCompanyService.shareResource(
+      companyId,
+      resourceType,
+      resourceId,
+      sharedWithCompanyId,
+      accessLevel,
+      permissions,
+      expiresAt ? new Date(expiresAt) : undefined
+    );
+
+    res.json(sharedResource);
+  } catch (error) {
+    console.error('Failed to share resource:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to share resource' });
+  }
+});
+
+router.get('/resources/accessible', authMiddleware(), initMultiCompanyService, async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.user as { companyId: string };
+    const { resourceType } = req.query as any;
+
+    const resources = await multiCompanyService.getAccessibleResources(companyId, resourceType);
+    res.json({ resources });
+  } catch (error) {
+    console.error('Failed to fetch accessible resources:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to fetch accessible resources' });
+  }
+});
+
+router.get('/resources/shared', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+
+    const sharedResources = await prisma.sharedResource.findMany({
+      where: { companyId },
+      include: {
+        sharedWithCompany: { select: { id: true, name: true } }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    res.json({ sharedResources });
+  } catch (error) {
+    console.error('Failed to fetch shared resources:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to fetch shared resources' });
+  }
+});
+
+router.put('/resources/:id', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { id } = req.params;
+    const { accessLevel, permissions, expiresAt } = req.body;
+
+    const resource = await prisma.sharedResource.findFirst({
+      where: { id, companyId }
+    });
+
+    if (!resource) {
+      return res.status(404).json({ error: 'Shared resource not found' });
+    }
+
+    const updated = await prisma.sharedResource.update({
+      where: { id },
+      data: {
+        accessLevel,
+        permissions,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+        updatedAt: new Date()
+      }
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error('Failed to update shared resource:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to update shared resource' });
+  }
+});
+
+router.delete('/resources/:id', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { id } = req.params;
+
+    const resource = await prisma.sharedResource.findFirst({
+      where: { id, companyId }
+    });
+
+    if (!resource) {
+      return res.status(404).json({ error: 'Shared resource not found' });
+    }
+
+    await prisma.sharedResource.delete({ where: { id } });
+    res.json({ message: 'Shared resource removed successfully' });
+  } catch (error) {
+    console.error('Failed to delete shared resource:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to delete shared resource' });
+  }
+});
+
+// Inter-Company Transactions
+router.post('/transactions', authMiddleware(), initMultiCompanyService, async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.user as { companyId: string };
+    const { toCompanyId, transactionType, amount, description, referenceId, dueDate, metadata } = req.body;
+
+    if (!toCompanyId || !transactionType || !amount || !description) {
+      return res.status(400).json({ error: 'To company, transaction type, amount, and description are required' });
+    }
+
+    const transaction = await multiCompanyService.createInterCompanyTransaction(
+      companyId,
+      toCompanyId,
+      transactionType,
+      parseFloat(amount),
+      description,
+      referenceId,
+      dueDate ? new Date(dueDate) : undefined,
+      metadata
+    );
+
+    res.json(transaction);
+  } catch (error) {
+    console.error('Failed to create inter-company transaction:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to create inter-company transaction' });
+  }
+});
+
+router.get('/transactions', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { status, transactionType, page = 1, limit = 20 } = req.query as any;
+
+    const pageNum = parseInt(page, 10);
+    const limitNum = Math.min(parseInt(limit, 10), 100);
+    const skip = (pageNum - 1) * limitNum;
+
+    const where: any = {
+      OR: [
+        { fromCompanyId: companyId },
+        { toCompanyId: companyId }
+      ]
+    };
+
+    if (status) where.status = status;
+    if (transactionType) where.transactionType = transactionType;
+
+    const [transactions, total] = await Promise.all([
+      prisma.interCompanyTransaction.findMany({
+        where,
+        include: {
+          fromCompany: { select: { id: true, name: true } },
+          toCompany: { select: { id: true, name: true } }
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limitNum
+      }),
+      prisma.interCompanyTransaction.count({ where })
+    ]);
+
+    res.json({
+      transactions,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        pages: Math.ceil(total / limitNum)
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch inter-company transactions:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to fetch inter-company transactions' });
+  }
+});
+
+router.put('/transactions/:id/status', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!['approved', 'completed', 'cancelled'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+
+    const transaction = await prisma.interCompanyTransaction.findFirst({
+      where: {
+        id,
+        OR: [
+          { fromCompanyId: companyId },
+          { toCompanyId: companyId }
+        ]
+      }
+    });
+
+    if (!transaction) {
+      return res.status(404).json({ error: 'Transaction not found' });
+    }
+
+    const updateData: any = {
+      status,
+      updatedAt: new Date()
+    };
+
+    if (status === 'completed') {
+      updateData.completedAt = new Date();
+    }
+
+    const updated = await prisma.interCompanyTransaction.update({
+      where: { id },
+      data: updateData
+    });
+
+    res.json(updated);
+  } catch (error) {
+    console.error('Failed to update transaction status:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to update transaction status' });
+  }
+});
+
+// Company Hierarchy
+router.post('/hierarchy', authMiddleware(), initMultiCompanyService, async (req: Request, res: Response) => {
+  try {
+    const { companyId } = req.user as { companyId: string };
+    const { parentCompanyId } = req.body;
+
+    const hierarchy = await multiCompanyService.createCompanyHierarchy(companyId, parentCompanyId);
+    res.json(hierarchy);
+  } catch (error) {
+    console.error('Failed to create company hierarchy:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to create company hierarchy' });
+  }
+});
+
+router.get('/hierarchy/tree', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+
+    // Get all companies in the hierarchy
+    const allHierarchies = await prisma.companyHierarchy.findMany({
+      include: {
+        company: { select: { id: true, name: true, industry: true } },
+        parentCompany: { select: { id: true, name: true } }
+      },
+      orderBy: { level: 'asc' }
+    });
+
+    // Build tree structure
+    const hierarchyMap = new Map();
+    const rootNodes: any[] = [];
+
+    allHierarchies.forEach((h: any) => {
+      hierarchyMap.set(h.companyId, {
+        ...h,
+        children: []
+      });
+    });
+
+    allHierarchies.forEach((h: any) => {
+      const node = hierarchyMap.get(h.companyId);
+      if (h.parentCompanyId) {
+        const parent = hierarchyMap.get(h.parentCompanyId);
+        if (parent) {
+          parent.children.push(node);
+        }
+      } else {
+        rootNodes.push(node);
+      }
+    });
+
+    res.json({ hierarchy: rootNodes });
+  } catch (error) {
+    console.error('Failed to fetch company hierarchy tree:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to fetch company hierarchy tree' });
+  }
+});
+
+// Cross-Company Analytics
+router.get('/analytics/overview', authMiddleware(), async (req: Request, res: Response) => {
+  try {
+    const { prisma } = req as any;
+    const { companyId } = req.user as { companyId: string };
+
+    const [
+      relationships,
+      sharedResources,
+      transactions,
+      pendingTransactions
+    ] = await Promise.all([
+      // Company relationships
+      prisma.companyRelationship.count({
+        where: {
+          OR: [
+            { companyId },
+            { relatedCompanyId: companyId }
+          ],
+          status: 'active'
+        }
+      }),
+
+      // Shared resources
+      prisma.sharedResource.count({
+        where: { companyId }
+      }),
+
+      // Total transactions
+      prisma.interCompanyTransaction.count({
+        where: {
+          OR: [
+            { fromCompanyId: companyId },
+            { toCompanyId: companyId }
+          ]
+        }
+      }),
+
+      // Pending transactions
+      prisma.interCompanyTransaction.count({
+        where: {
+          OR: [
+            { fromCompanyId: companyId },
+            { toCompanyId: companyId }
+          ],
+          status: 'pending'
+        }
+      })
+    ]);
+
+    res.json({
+      overview: {
+        relationships,
+        sharedResources,
+        transactions,
+        pendingTransactions
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch multi-company analytics:', error instanceof Error ? error.message : 'Unknown error');
+    res.status(500).json({ error: 'Failed to fetch multi-company analytics' });
+  }
+});
+
+export default router;

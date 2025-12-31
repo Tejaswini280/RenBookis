@@ -1,0 +1,64 @@
+name: s3-cors-setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      bucket:
+        description: "S3 bucket name (receipts)"
+        required: true
+        default: "renbooks-staging-receipts"
+      origin:
+        description: "Allowed origin (CloudFront domain)"
+        required: true
+        default: "https://d3f1negykc0y7p.cloudfront.net"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC role)
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure AWS credentials (access keys)
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Apply CORS configuration
+        run: |
+          BUCKET="${{ github.event.inputs.bucket }}"
+          ORIGIN="${{ github.event.inputs.origin }}"
+          echo "Applying CORS to $BUCKET for origin $ORIGIN"
+          aws s3api put-bucket-cors \
+            --bucket "$BUCKET" \
+            --cors-configuration "{\"CORSRules\":[{\"AllowedOrigins\":[\"$ORIGIN\"],\"AllowedMethods\":[\"GET\",\"HEAD\"],\"AllowedHeaders\":[\"*\"],\"ExposeHeaders\":[\"ETag\"],\"MaxAgeSeconds\":3000}]}"
+
+      - name: Apply limited public-read policy for avatars/receipts
+        run: |
+          BUCKET="${{ github.event.inputs.bucket }}"
+          echo "Applying bucket policy to $BUCKET"
+          POLICY="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"AllowPublicReadForAvatarsAndReceipts\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$BUCKET/avatars/*\",\"arn:aws:s3:::$BUCKET/receipts/*\"]}]}"
+          aws s3api put-bucket-policy --bucket "$BUCKET" --policy "$POLICY"
+
+      - name: Show resulting CORS and policy
+        run: |
+          aws s3api get-bucket-cors --bucket "${{ github.event.inputs.bucket }}" || true
+          aws s3api get-bucket-policy --bucket "${{ github.event.inputs.bucket }}" || true
+
+
